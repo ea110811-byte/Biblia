@@ -26,6 +26,7 @@
 --fs:19px}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 :root[data-mode=light]{color-scheme:light}:root[data-mode=dark]{color-scheme:dark}
+:root[data-mode=sepia]{color-scheme:light;--bg:#f4ecd8;--paper2:#eadfc4;--ink:#3a2e20;--muted:#7a6850;--line:#dccfb0;--acc:#8c1c2b;--accInk:#fff}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;border-radius:10px}
@@ -179,7 +180,7 @@ input[type=range]{flex:1;accent-color:var(--acc);min-height:44px}
 <div class="panel hide" id="pSet"><div class="pin set">
   <div class="ph"><h2>Ajustes</h2><button class="ib" data-close aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
   <h3>Tema</h3>
-  <div class="seg" id="themeSeg"><button data-th="auto">Automático</button><button data-th="light">Claro</button><button data-th="dark">Oscuro</button></div>
+  <div class="seg" id="themeSeg"><button data-th="auto">Automático</button><button data-th="light">Claro</button><button data-th="dark">Oscuro</button><button data-th="sepia">Sepia</button></div>
   <h3>Tamaño de letra</h3>
   <div class="line"><span style="font-size:14px">A</span><input type="range" id="fsRange" min="15" max="28" step="1"><span style="font-size:24px">A</span></div>
   <h3>Compartir la app</h3>
@@ -214,11 +215,45 @@ textarea{min-height:90px;resize:vertical;line-height:1.5}
 .snote{background:var(--paper2);border-radius:12px;padding:12px 14px;margin-bottom:8px;font:400 15.5px/1.6 Literata,serif}
 .snote b{font-family:Figtree;color:var(--acc)}
 </style>
+<style>
+.sact{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+.sact button,.sbact button{display:inline-flex;align-items:center;gap:6px;font-size:15px}
+.sact svg,.sbact svg,.pl svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.v.msel{background:color-mix(in srgb,var(--acc) 14%,transparent);outline:1.5px dashed var(--acc);outline-offset:1px}
+.v.spk{background:color-mix(in srgb,var(--acc) 18%,transparent);box-shadow:inset 0 -2px 0 var(--acc)}
+body.multi main,body.playing main{padding-bottom:300px}
+.selbar,.pl{position:fixed;left:0;right:0;z-index:30;bottom:calc(58px + env(safe-area-inset-bottom));padding:0 10px}
+.sbin,.plin{max-width:680px;margin:0 auto;background:var(--bg);border:1px solid var(--line);border-radius:18px;box-shadow:0 8px 28px rgba(0,0,0,.22);padding:10px 14px 12px}
+.sbtop{display:flex;align-items:center;gap:8px}.sbtop b{flex:1;font-size:16px}.sbtop span{font-size:13px;color:var(--muted)}
+.selbar .sw{margin:6px 0 10px}
+.sbact{display:flex;flex-wrap:wrap;gap:8px}
+.plin{display:flex;align-items:center;gap:6px;padding:6px 8px}
+.plin .ib{border-radius:50%}
+.plin #plPlay{background:var(--acc);color:var(--accInk)}
+#plRef{flex:1;font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#plRate{min-width:52px;min-height:44px;font-weight:700;font-size:14px;border:1px solid var(--line);border-radius:999px}
+.listen{display:inline-flex;align-items:center;gap:8px;margin:-6px 0 18px;padding:8px 14px;min-height:44px;border:1px solid var(--line);border-radius:999px;font-weight:600;font-size:15px}
+.listen svg{width:18px;height:18px;fill:var(--acc)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(140px + env(safe-area-inset-bottom));z-index:60;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;max-width:90vw;text-align:center}
+</style>
+<div class="selbar hide" id="selbar"><div class="sbin">
+  <div class="sbtop"><div style="flex:1"><b id="selCount">1 versículo</b><br><span>Toca más versículos para agregarlos</span></div><button class="ib" id="selClose" aria-label="Cancelar selección"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="sw" id="selSw"><button class="cy" data-c="y" aria-label="Amarillo"></button><button class="cg" data-c="g" aria-label="Verde"></button><button class="cb" data-c="b" aria-label="Azul"></button><button class="cp" data-c="p" aria-label="Rosa"></button><button class="cx" data-c="" aria-label="Quitar subrayado"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="sbact"><button class="ghost" id="selCopy">Copiar</button><button class="ghost" id="selImg"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg>Imagen</button><button class="ghost" id="selSpk"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6"/></svg>Escuchar</button><button class="primary" id="selDone">Listo</button></div>
+</div></div>
+<div class="pl hide" id="player"><div class="plin">
+  <button class="ib" id="plPlay" aria-label="Pausar"></button>
+  <span id="plRef">Escuchando…</span>
+  <button id="plRate" aria-label="Velocidad">1×</button>
+  <button class="ib" id="plStop" aria-label="Detener"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg></button>
+</div></div>
+<div class="toast hide" id="toast"></div>
 <div class="scrim hide" id="scrim"></div>
 <div class="sheet hide" id="sheet" role="dialog" aria-label="Versículo"><div class="sin">
   <div class="grab"></div>
   <div class="sref"><b id="sRef"></b><button class="ghost" id="copyBtn">Copiar</button><button class="primary" id="sDone">Listo</button></div>
   <div class="sq" id="sQ"></div>
+  <div class="sact"><button class="ghost" id="multiBtn"><svg viewBox="0 0 24 24"><path d="M4 6h11M4 12h11M4 18h7M17 16l2 2 4-4"/></svg>Seleccionar varios</button><button class="ghost" id="imgBtn"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg>Imagen</button><button class="ghost" id="spkBtn"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/></svg>Escuchar desde aquí</button></div>
   <div class="sw" id="sw"><button class="cy" data-c="y" aria-label="Amarillo"></button><button class="cg" data-c="g" aria-label="Verde"></button><button class="cb" data-c="b" aria-label="Azul"></button><button class="cp" data-c="p" aria-label="Rosa"></button><button class="cx" data-c="" aria-label="Quitar subrayado"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
   <div class="lbl">Mi nota</div>
   <textarea id="myNote" placeholder="Escribe lo que este versículo te dice…"></textarea>
@@ -620,6 +655,7 @@ function renderChapter(scrollV) {
   const notesBy = {};
   for (const n of c.notes) (notesBy[n.v] ||= []).push(n);
   let h = '<div class="chT">' + esc(b.name) + '</div><div class="chSub">' + (b.id === 'sal' ? 'Salmo ' : 'Capítulo ') + esc(c.label) + ' · ' + c.verses.length + ' versículos</div>';
+  h += '<button class="listen" id="listenBtn"><svg viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z"/></svg>Escuchar capítulo</button>';
   if (cur.c === 0 && b.intro && b.intro.length) h += '<button class="introBtn" id="introOpen"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/></svg>Introducción de Mons. Straubinger a este libro</button>';
   h += '<div class="txt" id="txt"><p>';
   for (const v of c.verses) {
@@ -635,6 +671,9 @@ function renderChapter(scrollV) {
   h += '</div>';
   $('#reader').innerHTML = h;
   const io = $('#introOpen'); if (io) io.onclick = () => openIntro(b.name, b.intro);
+  $('#listenBtn').onclick = () => speakFrom(c.verses[0] && c.verses[0].n);
+  if (!SP.keep) stopSpeech();
+  exitMulti(true);
   const dc = $('#dayChip'); if (dc) dc.onclick = () => { const p = G().plan; if (p.done[day]) delete p.done[day]; else p.done[day] = true; touch('general'); renderChapter(); updateRibbon(); };
   $('#prevBtn').disabled = fi <= 0; $('#nextBtn').disabled = fi >= FLAT.length - 1;
   const pv = FLAT[fi - 1], nx = FLAT[fi + 1];
@@ -668,6 +707,7 @@ function savePos() {
 let selV = null;
 $('#reader').addEventListener('click', e => {
   const s = e.target.closest('.v'); if (!s) return;
+  if (multi) { toggleMulti(+s.dataset.n); return; }
   openSheet(+s.dataset.n);
 });
 function openSheet(n) {
@@ -844,6 +884,7 @@ function doSearch() {
 function applySettings() {
   const st = G().set || {};
   document.documentElement.dataset.mode = st.theme || 'auto';
+  const tc = document.querySelector('meta[name=theme-color]'); if (tc) tc.content = st.theme === 'sepia' ? '#f4ecd8' : '#8c1c2b';
   document.documentElement.style.setProperty('--fs', (st.fs || 19) + 'px');
   document.querySelectorAll('#themeSeg button').forEach(x => x.classList.toggle('on', x.dataset.th === (st.theme || 'auto')));
   $('#fsRange').value = st.fs || 19;
@@ -876,6 +917,132 @@ $('#impIn').addEventListener('change', async e => {
     applySettings(); if (BIB) { renderChapter(topV); updateRibbon(); }
   } catch { $('#bkMsg').textContent = 'Ese archivo no es un respaldo válido de esta app.'; }
 });
+
+// ---------- utilidades de pasaje ----------
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.remove('hide'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.add('hide'), 2600); }
+function rangeLabel(ns) { ns = [...ns].sort((a, b) => a - b); const out = []; for (let i = 0; i < ns.length; i++) { let j = i; while (j + 1 < ns.length && ns[j + 1] === ns[j] + 1) j++; out.push(j > i ? ns[i] + '-' + ns[j] : String(ns[i])); i = j; } return out.join(', '); }
+function passage(ns) {
+  const b = BIB.books[cur.b], c = b.chapters[cur.c];
+  ns = [...ns].sort((x, y) => x - y);
+  const vs = ns.map(n => c.verses.find(v => v.n === n)).filter(Boolean);
+  const ref = b.name.replace(/ \(.*\)/, '') + ' ' + c.label + ':' + rangeLabel(ns);
+  const text = vs.length === 1 ? vs[0].t : vs.map(v => v.n + ' ' + v.t).join(' ');
+  return { ref, text };
+}
+
+// ---------- selección de varios versículos ----------
+let multi = null;
+function enterMulti(n) { closeSheet(); multi = new Set([n]); document.body.classList.add('multi'); $('#selbar').classList.remove('hide'); paintMulti(); }
+function exitMulti(silent) { if (!multi) return; multi = null; document.body.classList.remove('multi'); $('#selbar').classList.add('hide'); document.querySelectorAll('.v.msel').forEach(x => x.classList.remove('msel')); }
+function toggleMulti(n) { if (multi.has(n)) multi.delete(n); else multi.add(n); if (!multi.size) { exitMulti(); return; } paintMulti(); }
+function paintMulti() {
+  document.querySelectorAll('.v').forEach(x => x.classList.toggle('msel', multi.has(+x.dataset.n)));
+  $('#selCount').textContent = multi.size + (multi.size === 1 ? ' versículo' : ' versículos') + ' · ' + rangeLabel(multi);
+}
+$('#multiBtn').onclick = () => { const n = selV; enterMulti(n); };
+$('#selClose').onclick = () => exitMulti();
+$('#selDone').onclick = () => exitMulti();
+$('#selSw').addEventListener('click', e => {
+  const btn = e.target.closest('button'); if (!btn || !multi) return;
+  const b = BIB.books[cur.b], c = b.chapters[cur.c], bd = bookDoc(b.id), col = btn.dataset.c;
+  for (const n of multi) {
+    const k = key(c.label, n); if (col) bd.h[k] = col; else delete bd.h[k];
+    const el = document.querySelector('.v[data-n="' + n + '"]'); if (el) { el.classList.remove('hy', 'hg', 'hb', 'hp'); if (col) el.classList.add('h' + col); }
+  }
+  touch('b_' + b.id); exitMulti();
+});
+$('#selCopy').onclick = async () => {
+  const p = passage(multi), txt = p.text + ' (' + p.ref + ', trad. Straubinger)';
+  try { await navigator.clipboard.writeText(txt); toast('Pasaje copiado'); } catch { toast('No se pudo copiar'); }
+};
+$('#selImg').onclick = () => { const p = passage(multi); shareImage(p.text, p.ref); };
+$('#selSpk').onclick = () => { const ns = [...multi].sort((a, b) => a - b); exitMulti(); speakList(ns); };
+
+// ---------- compartir como imagen ----------
+$('#imgBtn').onclick = () => { const p = passage([selV]); shareImage(p.text, p.ref); };
+async function shareImage(text, ref) {
+  toast('Creando imagen…');
+  try { await Promise.all([document.fonts.load('400 48px Literata'), document.fonts.load('italic 400 48px Literata'), document.fonts.load('600 40px Figtree')]); } catch {}
+  const W = 1080, H = 1350, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const x = cv.getContext('2d');
+  const g = x.createLinearGradient(0, 0, W * 0.4, H); g.addColorStop(0, '#9a2232'); g.addColorStop(1, '#4e0c17');
+  x.fillStyle = g; x.fillRect(0, 0, W, H);
+  // cinta
+  x.fillStyle = '#f2b8bf'; x.beginPath(); x.moveTo(W - 170, 0); x.lineTo(W - 120, 0); x.lineTo(W - 120, 170); x.lineTo(W - 145, 150); x.lineTo(W - 170, 170); x.closePath(); x.fill();
+  // comillas decorativas
+  x.fillStyle = 'rgba(255,255,255,.12)'; x.font = '400 360px Literata, Georgia, serif'; x.textBaseline = 'alphabetic'; x.fillText('“', 60, 400);
+  const maxW = 860, top = 250, bottom = 1060;
+  const wrap = (fs) => { x.font = '400 ' + fs + 'px Literata, Georgia, serif'; const words = text.split(/\s+/), lines = []; let line = ''; for (const w of words) { const t = line ? line + ' ' + w : w; if (x.measureText(t).width > maxW && line) { lines.push(line); line = w; } else line = t; } if (line) lines.push(line); return lines; };
+  let fs = 68, lines = wrap(fs);
+  while (fs > 30 && lines.length * fs * 1.42 > bottom - top) { fs -= 2; lines = wrap(fs); }
+  const maxLines = Math.floor((bottom - top) / (fs * 1.42));
+  if (lines.length > maxLines) { lines = lines.slice(0, maxLines); lines[maxLines - 1] = lines[maxLines - 1].replace(/\s*\S+$/, '') + ' …'; }
+  const lh = fs * 1.42, blockH = lines.length * lh; let y = top + (bottom - top - blockH) / 2 + fs;
+  x.fillStyle = '#ffffff'; x.font = '400 ' + fs + 'px Literata, Georgia, serif';
+  for (const l of lines) { x.fillText(l, 110, y); y += lh; }
+  x.fillStyle = '#f2b8bf'; x.fillRect(110, 1120, 70, 4);
+  x.font = '600 42px Figtree, system-ui, sans-serif'; x.fillText(ref, 110, 1188);
+  x.fillStyle = 'rgba(255,255,255,.72)'; x.font = '400 30px Figtree, system-ui, sans-serif'; x.fillText('Sagrada Biblia · trad. Mons. Juan Straubinger', 110, 1240);
+  const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
+  const fn = ref.replace(/[^\wáéíóúñÁÉÍÓÚÑ]+/g, '-').replace(/-+$/, '') + '.png';
+  const file = new File([blob], fn, { type: 'image/png' });
+  try {
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], text: ref }); $('#toast').classList.add('hide'); return; }
+  } catch (e) { if (e && e.name === 'AbortError') { $('#toast').classList.add('hide'); return; } }
+  const u = URL.createObjectURL(blob), el = document.createElement('a'); el.href = u; el.download = fn; document.body.appendChild(el); el.click(); el.remove(); setTimeout(() => URL.revokeObjectURL(u), 5000);
+  toast('Imagen guardada en Descargas');
+}
+
+// ---------- lectura en voz alta ----------
+const SP = { on: false, list: [], idx: 0, cur: null, keep: false, lock: null, whole: true };
+const RATES = [0.85, 1, 1.2, 1.4];
+const ICON_PAUSE = '<svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="3"/></svg>', ICON_PLAY = '<svg viewBox="0 0 24 24" style="fill:currentColor"><path d="M8 5v14l11-7z"/></svg>';
+function esVoice() { const vs = speechSynthesis.getVoices(); return vs.find(v => /^es[-_]MX/i.test(v.lang)) || vs.find(v => /^es[-_](US|419)/i.test(v.lang)) || vs.find(v => /^es/i.test(v.lang)) || null; }
+try { speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged = () => speechSynthesis.getVoices(); } catch {}
+function speakFrom(n) { const c = BIB.books[cur.b].chapters[cur.c]; const i = Math.max(0, c.verses.findIndex(v => v.n === n)); SP.whole = true; startSpeech(c.verses.slice(i).map(v => v.n)); }
+function speakList(ns) { SP.whole = false; startSpeech(ns); }
+async function startSpeech(ns) {
+  if (!('speechSynthesis' in window)) { toast('Tu navegador no permite lectura en voz alta'); return; }
+  closeSheet(); speechSynthesis.cancel();
+  SP.list = ns; SP.idx = 0; SP.on = true;
+  document.body.classList.add('playing'); $('#player').classList.remove('hide');
+  $('#plRate').textContent = (G().set.rate || 1).toString().replace('.', ',') + '×';
+  try { if ('wakeLock' in navigator && !SP.lock) { SP.lock = await navigator.wakeLock.request('screen'); SP.lock.addEventListener('release', () => SP.lock = null); } } catch {}
+  speakNext();
+}
+function speakNext() {
+  document.querySelectorAll('.v.spk').forEach(x => x.classList.remove('spk'));
+  $('#plPlay').innerHTML = SP.on ? ICON_PAUSE : ICON_PLAY; $('#plPlay').setAttribute('aria-label', SP.on ? 'Pausar' : 'Continuar');
+  if (!SP.on) return;
+  const b = BIB.books[cur.b], c = b.chapters[cur.c];
+  if (SP.idx >= SP.list.length) {
+    const f = FLAT[flatIdx() + 1];
+    if (SP.whole && f) { SP.keep = true; go(f.bi, f.ci); SP.keep = false; const nc = BIB.books[f.bi].chapters[f.ci]; SP.list = nc.verses.map(v => v.n); SP.idx = 0; setTimeout(speakNext, 600); return; }
+    stopSpeech(); toast('Lectura terminada'); return;
+  }
+  const n = SP.list[SP.idx], v = c.verses.find(x => x.n === n);
+  if (!v) { SP.idx++; speakNext(); return; }
+  const el = document.querySelector('.v[data-n="' + n + '"]');
+  if (el) { el.classList.add('spk'); el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+  $('#plRef').textContent = b.abbr + ' ' + c.label + ':' + n;
+  const u = new SpeechSynthesisUtterance(v.t);
+  u.lang = 'es-MX'; const vo = esVoice(); if (vo) u.voice = vo; u.rate = G().set.rate || 1;
+  u.onend = () => { if (SP.cur === u && SP.on) { SP.idx++; speakNext(); } };
+  u.onerror = e => { if (SP.cur !== u || !SP.on) return; if (e.error === 'interrupted' || e.error === 'canceled') return; SP.idx++; setTimeout(speakNext, 200); };
+  SP.cur = u; speechSynthesis.speak(u);
+}
+function stopSpeech() {
+  if (!SP.on && $('#player').classList.contains('hide')) return;
+  SP.on = false; SP.cur = null; try { speechSynthesis.cancel(); } catch {}
+  document.body.classList.remove('playing'); $('#player').classList.add('hide');
+  document.querySelectorAll('.v.spk').forEach(x => x.classList.remove('spk'));
+  if (SP.lock) { SP.lock.release().catch(() => {}); SP.lock = null; }
+}
+$('#plPlay').onclick = () => { if (SP.on) { SP.on = false; SP.cur = null; speechSynthesis.cancel(); speakNext(); } else { SP.on = true; speakNext(); } };
+$('#plStop').onclick = stopSpeech;
+$('#plRate').onclick = () => { const r = G().set.rate || 1, nr = RATES[(RATES.indexOf(r) + 1) % RATES.length]; G().set.rate = nr; touch('general'); $('#plRate').textContent = String(nr).replace('.', ',') + '×'; if (SP.on) { SP.cur = null; speechSynthesis.cancel(); speakNext(); } };
+$('#spkBtn').onclick = () => speakFrom(selV);
+document.addEventListener('visibilitychange', async () => { if (!document.hidden && SP.on && 'wakeLock' in navigator && !SP.lock) { try { SP.lock = await navigator.wakeLock.request('screen'); } catch {} } });
 
 // ---------- guardado local ----------
 function scheduleSync() {}
