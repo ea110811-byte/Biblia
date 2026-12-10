@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Biblia Straubinger</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#8c1c2b">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Biblia">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&family=Figtree:wght@400;500;600;700&display=swap">
+<style>
+/* VOICE: quiet, devotional, a book in the hand — nothing between the reader and the text.
+   IDEA: a missal with a silk ribbon marker; the ribbon is the progress mark and the accent.
+   PICTURE: the page of Scripture itself, set like a well-printed Bible; the ribbon hangs from the header.
+   COLOUR and TYPE: paper white / ink, one oxblood ribbon; Literata for Scripture, Figtree for controls.
+   LAYOUT: one reading column (max 680px), sticky header, bottom bar for chapter paging, sheets for actions. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#141312);--paper2:light-dark(#f5f2ed,#1d1b19);--ink:light-dark(#1d1b19,#ebe6de);--muted:light-dark(#6f6a63,#a29c93);
+--line:light-dark(#e7e2da,#2e2b28);--acc:light-dark(#8c1c2b,#e2737f);--accInk:light-dark(#ffffff,#1a0d0f);
+--y:light-dark(rgba(250,206,40,.42),rgba(250,206,40,.30));--g:light-dark(rgba(96,190,110,.36),rgba(96,190,110,.30));
+--b:light-dark(rgba(90,150,240,.32),rgba(90,150,240,.32));--p:light-dark(rgba(240,110,165,.32),rgba(240,110,165,.30));
+--fs:19px}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root[data-mode=light]{color-scheme:light}:root[data-mode=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;border-radius:10px}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line);padding:calc(env(safe-area-inset-top) + 6px) max(12px,env(safe-area-inset-right)) 6px max(12px,env(safe-area-inset-left))}
+.hrow{max-width:760px;margin:0 auto;display:flex;align-items:center;gap:4px}
+.where{flex:1;display:flex;align-items:center;gap:6px;min-height:44px;padding:0 8px;font-weight:700;font-size:18px;text-align:left}
+.where small{font-weight:500;color:var(--muted);font-size:13px}
+.ib{width:44px;height:44px;display:grid;place-items:center;flex:none}
+.ib svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ribbon{position:absolute;right:max(18px,calc(50% - 360px));top:100%;width:14px;height:34px;background:var(--acc);clip-path:polygon(0 0,100% 0,100% 100%,50% 78%,0 100%);transition:height .4s}
+</style>
+<header>
+  <div class="hrow">
+    <button class="where" id="whereBtn" aria-label="Elegir libro y capítulo"><span id="whereTxt">Biblia</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m6 9 6 6 6-6"/></svg></button>
+    <button class="ib" id="btnPlan" aria-label="Plan de lectura"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M8 2v4M16 2v4M3 10h18M8 15l2.5 2.5L16 13"/></svg></button>
+    <button class="ib" id="btnMine" aria-label="Mis notas y subrayados"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></svg></button>
+    <button class="ib" id="btnSearch" aria-label="Buscar"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></button>
+    <button class="ib" id="btnSet" aria-label="Ajustes"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
+  </div>
+  <div class="ribbon" id="ribbon" title="Avance del plan"></div>
+</header>
+
+<style>
+#welcome{max-width:560px;margin:0 auto;padding:48px 22px 80px}
+#welcome h1{font:600 clamp(32px,8vw,46px)/1.05 Literata,serif;margin:0 0 14px;text-wrap:balance}
+#welcome p{color:var(--muted);font-size:17px;margin:0 0 22px}
+.drop{display:grid;place-items:center;gap:8px;text-align:center;border:1.5px dashed var(--line);border-radius:18px;padding:34px 18px;background:var(--paper2);cursor:pointer}
+.drop strong{font-size:18px}.drop span{color:var(--muted);font-size:14px}
+.primary{background:var(--acc);color:var(--accInk);font-weight:600;padding:12px 18px;min-height:44px;border-radius:12px}
+.bar{height:8px;background:var(--line);border-radius:9px;overflow:hidden;margin:18px 0 8px}.bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .3s}
+.fine{color:var(--muted);font-size:13px;line-height:1.45}
+</style>
+<section id="welcome" class="hide">
+  <h1>Sagrada Biblia, traducción de Mons. Straubinger</h1>
+  <p>Para empezar, carga tu PDF de la Biblia Straubinger. Se procesa aquí, en tu celular, una sola vez y se queda guardado en este dispositivo.</p>
+  <label class="drop" id="drop">
+    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 15V3m0 0 4 4m-4-4-4 4M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>
+    <strong>Elegir el PDF</strong><span>Sagrada_Biblia_Straubinger.pdf</span>
+    <input type="file" id="pdfIn" accept="application/pdf,.pdf" hidden>
+  </label>
+  <div id="prog" class="hide">
+    <div class="bar"><i id="progBar"></i></div>
+    <div class="fine" id="progTxt">Preparando…</div>
+  </div>
+  <p class="fine" style="margin-top:22px">El texto no sale de tu dispositivo: la app no incluye la Biblia, solo lee el PDF que tú cargas. Tus subrayados, notas y avance se guardan en este celular.</p>
+</section>
+
+<style>
+main{max-width:680px;margin:0 auto;padding:22px max(20px,env(safe-area-inset-left)) 120px}
+.chT{font:600 30px/1.1 Literata,serif;margin:6px 0 4px}
+.chSub{color:var(--muted);font-size:14px;margin-bottom:18px}
+.introBtn{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:12px 14px;margin:0 0 18px;background:var(--paper2);border-radius:12px;min-height:44px;font-size:15px}
+.txt{font:400 var(--fs)/1.75 Literata,Georgia,serif;hyphens:auto;-webkit-hyphens:auto}
+.txt h3{font:600 .82em/1.3 Figtree,sans-serif;color:var(--acc);margin:1.6em 0 .5em;letter-spacing:.01em}
+.txt h3.sc{font-variant:small-caps;font-size:.9em}
+.txt p{margin:0 0 .2em}
+.v{border-radius:4px;padding:1px 0;cursor:pointer;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.v sup{font:600 .58em Figtree,sans-serif;color:var(--muted);margin-right:.25em;vertical-align:.55em}
+.v.hy{background:var(--y)}.v.hg{background:var(--g)}.v.hb{background:var(--b)}.v.hp{background:var(--p)}
+.v.sel{outline:2px solid var(--acc);outline-offset:1px}
+.v.flash{animation:fl 1.6s}@keyframes fl{0%,40%{background:var(--acc);color:var(--accInk)}}
+.nm{color:var(--acc);font:700 .7em Figtree,sans-serif;vertical-align:.5em;margin-left:.1em}
+.um{display:inline-block;width:.5em;height:.5em;border-radius:50%;background:var(--acc);margin-left:.25em;vertical-align:.25em}
+.done{margin:34px 0 0;display:flex;gap:10px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:8px;padding:10px 14px;min-height:44px;border-radius:999px;border:1px solid var(--line);font-weight:600;font-size:15px}
+.chip.on{background:var(--acc);border-color:var(--acc);color:var(--accInk)}
+</style>
+<main id="reader" class="hide"></main>
+
+<style>
+.foot{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--bg);border-top:1px solid var(--line);padding:6px max(12px,env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+.foot .hrow{justify-content:space-between}
+.nav{display:flex;align-items:center;gap:6px;min-height:44px;padding:0 10px;font-weight:600;color:var(--muted);white-space:nowrap}
+.nav:disabled{opacity:.3}
+#syncDot{font-size:12px;color:var(--muted);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+</style>
+<nav class="foot hide" id="foot"><div class="hrow">
+  <button class="nav" id="prevBtn" aria-label="Capítulo anterior"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m15 18-6-6 6-6"/></svg><span id="prevTxt">Anterior</span></button>
+  <span id="syncDot"></span>
+  <button class="nav" id="nextBtn" aria-label="Capítulo siguiente"><span id="nextTxt">Siguiente</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m9 18 6-6-6-6"/></svg></button>
+</div></nav>
+
+<style>
+.panel{position:fixed;inset:0;z-index:40;background:var(--bg);overflow-y:auto;padding:calc(env(safe-area-inset-top) + 8px) max(16px,env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+.pin{max-width:720px;margin:0 auto}
+.ph{position:sticky;top:-8px;background:var(--bg);display:flex;align-items:center;gap:8px;padding:6px 0 10px;z-index:2}
+.ph h2{flex:1;font:600 24px/1.2 Literata,serif;margin:0}
+.seg{display:flex;background:var(--paper2);border-radius:12px;padding:3px;gap:3px;margin:4px 0 14px}
+.seg button{flex:1;min-height:40px;font-weight:600;font-size:15px;color:var(--muted)}
+.seg button.on{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.bk{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin-bottom:18px}
+.bk button{text-align:left;padding:10px 12px;min-height:44px;background:var(--paper2);font-size:15px;font-weight:500}
+.bk button.cur{background:var(--acc);color:var(--accInk)}
+.grp{font-size:13px;font-weight:700;color:var(--muted);margin:16px 2px 8px}
+.chs{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:6px}
+.chs button{min-height:48px;background:var(--paper2);font-weight:600}
+.chs button.cur{background:var(--acc);color:var(--accInk)}
+.chs button.rd{box-shadow:inset 0 -3px 0 var(--acc)}
+.row{display:block;width:100%;text-align:left;padding:12px 4px;border-bottom:1px solid var(--line);min-height:44px}
+.row b{font-weight:700}.row .ref{font-size:13px;font-weight:700;color:var(--acc);margin-bottom:2px}
+.row .q{font:400 16px/1.55 Literata,serif}
+.empty{color:var(--muted);padding:30px 4px;text-align:center}
+input[type=search],input[type=date],textarea{width:100%;font:16px Figtree,sans-serif;color:var(--ink);background:var(--paper2);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+mark{background:var(--y);color:inherit;border-radius:3px}
+.intro p{font:400 17px/1.7 Literata,serif;margin:0 0 1em}.intro h4{font:600 15px Figtree;color:var(--acc);margin:1.4em 0 .4em}
+</style>
+<div class="panel hide" id="pPick"><div class="pin">
+  <div class="ph"><h2>Libros</h2><button class="ib" data-close aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="seg" id="testSeg"><button data-t="at" class="on">Antiguo Testamento</button><button data-t="nt">Nuevo Testamento</button></div>
+  <div id="pickBody"></div>
+</div></div>
+
+<div class="panel hide" id="pPlan"><div class="pin">
+  <div class="ph"><h2>Plan de 1 año</h2><button class="ib" data-close aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div id="planBody"></div>
+</div></div>
+
+<div class="panel hide" id="pMine"><div class="pin">
+  <div class="ph"><h2>Lo mío</h2><button class="ib" data-close aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="seg" id="mineSeg"><button data-m="n" class="on">Mis notas</button><button data-m="h">Subrayados</button></div>
+  <div id="mineBody"></div>
+</div></div>
+
+<div class="panel hide" id="pSearch"><div class="pin">
+  <div class="ph"><h2>Buscar</h2><button class="ib" data-close aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <input type="search" id="q" placeholder="Palabra o frase, p. ej. «buen pastor»" enterkeyhint="search">
+  <div class="seg" id="scopeSeg" style="margin-top:10px"><button data-s="all" class="on">Todo</button><button data-s="at">AT</button><button data-s="nt">NT</button><button data-s="notes">Notas</button></div>
+  <div id="searchBody"></div>
+</div></div>
+
+<div class="panel hide" id="pIntro"><div class="pin">
+  <div class="ph"><h2 id="introT">Introducción</h2><button class="ib" data-close aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="intro" id="introBody"></div>
+</div></div>
+
+<style>
+.set h3{font-size:15px;margin:22px 0 8px}
+.set .line{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ghost{border:1px solid var(--line);padding:10px 14px;min-height:44px;border-radius:12px;font-weight:600}
+.danger{color:#c0392b}
+input[type=range]{flex:1;accent-color:var(--acc);min-height:44px}
+</style>
+<div class="panel hide" id="pSet"><div class="pin set">
+  <div class="ph"><h2>Ajustes</h2><button class="ib" data-close aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <h3>Tema</h3>
+  <div class="seg" id="themeSeg"><button data-th="auto">Automático</button><button data-th="light">Claro</button><button data-th="dark">Oscuro</button></div>
+  <h3>Tamaño de letra</h3>
+  <div class="line"><span style="font-size:14px">A</span><input type="range" id="fsRange" min="15" max="28" step="1"><span style="font-size:24px">A</span></div>
+  <h3>Compartir la app</h3>
+  <p class="fine">Envía el enlace a quien quieras. Cada persona carga su propio PDF y guarda su propio avance.</p>
+  <div class="line"><button class="ghost" id="shareBtn">Compartir enlace</button></div>
+  <p class="fine" id="shareMsg"></p>
+  <h3>Respaldo</h3>
+  <p class="fine">Tu avance vive solo en este celular. Exporta un respaldo de vez en cuando y guárdalo (Drive, WhatsApp, correo). En otro celular, usa «Importar».</p>
+  <div class="line"><button class="ghost" id="expBtn">Exportar respaldo</button><label class="ghost" style="display:inline-flex;align-items:center;cursor:pointer">Importar<input type="file" id="impIn" accept=".json,application/json" hidden></label></div>
+  <p class="fine" id="bkMsg"></p>
+  <h3>Texto de la Biblia</h3>
+  <p class="fine" id="bibInfo"></p>
+  <div class="line"><label class="ghost" style="display:inline-flex;align-items:center;cursor:pointer">Volver a cargar el PDF<input type="file" id="pdfIn2" accept="application/pdf,.pdf" hidden></label></div>
+  <p class="fine" style="margin-top:26px">Esta edición digital está «en corrección»: algunos versículos pueden faltar o venir con el número cambiado, tal como aparecen en el PDF.</p>
+</div></div>
+
+<style>
+.scrim{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.32)}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:51;background:var(--bg);border-radius:20px 20px 0 0;max-height:82vh;overflow-y:auto;padding:10px max(18px,env(safe-area-inset-right)) calc(18px + env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));box-shadow:0 -8px 30px rgba(0,0,0,.18);animation:up .22s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+.sin{max-width:680px;margin:0 auto}
+.grab{width:40px;height:5px;border-radius:5px;background:var(--line);margin:0 auto 10px}
+.sref{display:flex;align-items:center;gap:8px}.sref b{flex:1;font:600 19px Literata,serif}
+.sq{font:400 16px/1.6 Literata,serif;color:var(--muted);margin:6px 0 14px;max-height:5.2em;overflow:hidden}
+.sw{display:flex;gap:12px;align-items:center;margin-bottom:16px}
+.sw button{width:44px;height:44px;border-radius:50%;border:2px solid transparent}
+.sw button.on{border-color:var(--ink)}
+.sw .cy{background:var(--y)}.sw .cg{background:var(--g)}.sw .cb{background:var(--b)}.sw .cp{background:var(--p)}
+.sw .cx{border:1.5px solid var(--line);display:grid;place-items:center}
+.lbl{font-size:13px;font-weight:700;color:var(--muted);margin:14px 0 6px}
+textarea{min-height:90px;resize:vertical;line-height:1.5}
+.snote{background:var(--paper2);border-radius:12px;padding:12px 14px;margin-bottom:8px;font:400 15.5px/1.6 Literata,serif}
+.snote b{font-family:Figtree;color:var(--acc)}
+</style>
+<div class="scrim hide" id="scrim"></div>
+<div class="sheet hide" id="sheet" role="dialog" aria-label="Versículo"><div class="sin">
+  <div class="grab"></div>
+  <div class="sref"><b id="sRef"></b><button class="ghost" id="copyBtn">Copiar</button><button class="primary" id="sDone">Listo</button></div>
+  <div class="sq" id="sQ"></div>
+  <div class="sw" id="sw"><button class="cy" data-c="y" aria-label="Amarillo"></button><button class="cg" data-c="g" aria-label="Verde"></button><button class="cb" data-c="b" aria-label="Azul"></button><button class="cp" data-c="p" aria-label="Rosa"></button><button class="cx" data-c="" aria-label="Quitar subrayado"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="lbl">Mi nota</div>
+  <textarea id="myNote" placeholder="Escribe lo que este versículo te dice…"></textarea>
+  <div id="sNotes"></div>
+</div></div>
+
+<script type="module">
+{
+// Lector de la Biblia Straubinger (PDF) -> estructura libro/capítulo/versículo/notas.
+// Corre en el navegador (pdf.js) y en node para pruebas.
+const BOOKS = [
+ ['gn','Génesis','Gn'],['ex','Éxodo','Ex'],['lv','Levítico','Lv'],['nm','Números','Nm'],['dt','Deuteronomio','Dt'],
+ ['jos','Josué','Jos'],['jue','Jueces','Jue'],['rut','Rut','Rut'],['1sam','1 Samuel (I Reyes)','1 Sam'],['2sam','2 Samuel (II Reyes)','2 Sam'],
+ ['1re','1 Reyes (III Reyes)','1 Re'],['2re','2 Reyes (IV Reyes)','2 Re'],['1cro','1 Crónicas','1 Cro'],['2cro','2 Crónicas','2 Cro'],
+ ['esd','Esdras','Esd'],['neh','Nehemías','Neh'],['tob','Tobías','Tob'],['jdt','Judit','Jdt'],['est','Ester','Est'],
+ ['1mac','1 Macabeos','1 Mac'],['2mac','2 Macabeos','2 Mac'],['job','Job','Job'],['sal','Salmos','Sal'],['prov','Proverbios','Prov'],
+ ['ecl','Eclesiastés','Ecl'],['cant','Cantar de los Cantares','Cant'],['sab','Sabiduría','Sab'],['eclo','Eclesiástico','Eclo'],
+ ['is','Isaías','Is'],['jer','Jeremías','Jer'],['lam','Lamentaciones','Lam'],['bar','Baruc','Bar'],['ez','Ezequiel','Ez'],
+ ['dan','Daniel','Dan'],['os','Oseas','Os'],['jl','Joel','Jl'],['am','Amós','Am'],['abd','Abdías','Abd'],['jon','Jonás','Jon'],
+ ['miq','Miqueas','Miq'],['nah','Nahúm','Nah'],['hab','Habacuc','Hab'],['sof','Sofonías','Sof'],['ag','Ageo','Ag'],
+ ['zac','Zacarías','Zac'],['mal','Malaquías','Mal'],
+ ['mt','Mateo','Mt'],['mc','Marcos','Mc'],['lc','Lucas','Lc'],['jn','Juan','Jn'],['hch','Hechos','Hch'],['rom','Romanos','Rom'],
+ ['1cor','1 Corintios','1 Cor'],['2cor','2 Corintios','2 Cor'],['gal','Gálatas','Gál'],['ef','Efesios','Ef'],['flp','Filipenses','Flp'],
+ ['col','Colosenses','Col'],['1tes','1 Tesalonicenses','1 Tes'],['2tes','2 Tesalonicenses','2 Tes'],['1tim','1 Timoteo','1 Tim'],
+ ['2tim','2 Timoteo','2 Tim'],['tit','Tito','Tit'],['flm','Filemón','Flm'],['heb','Hebreos','Heb'],['sant','Santiago','Sant'],
+ ['1pe','1 Pedro','1 Pe'],['2pe','2 Pedro','2 Pe'],['1jn','1 Juan','1 Jn'],['2jn','2 Juan','2 Jn'],['3jn','3 Juan','3 Jn'],
+ ['jud','Judas','Jud'],['ap','Apocalipsis','Ap']
+];
+
+const sizeOf = it => Math.hypot(it.transform[2], it.transform[3]);
+const near = (a, b, t = 0.6) => Math.abs(a - b) <= t;
+const isNum = s => /^\d{1,4}$/.test(s);
+
+async function resolveDest(doc, dest) {
+  if (typeof dest === 'string') dest = await doc.getDestination(dest);
+  if (!dest) return null;
+  const page = await doc.getPageIndex(dest[0]) + 1;
+  const y = dest[1] && dest[1].name === 'XYZ' ? (dest[3] ?? 9999) : 9999;
+  return { page, y: y == null ? 9999 : y };
+}
+
+// --- 1. Leer índices: inicios de libros/introducciones (págs 2-3) y capítulos (págs 4..) ---
+async function readIndex(doc) {
+  const intro = []; // {title, page, y}
+  const chapters = []; // {bookName, label, page, y}
+  let bookName = null; let lastIndexPage = 3;
+  for (let n = 2; n <= Math.min(20, doc.numPages); n++) {
+    const p = await doc.getPage(n);
+    const tc = await p.getTextContent();
+    const links = (await p.getAnnotations()).filter(a => a.subtype === 'Link' && a.dest);
+    if (n > 3 && !links.length) break;
+    if (n > 3) lastIndexPage = n;
+    const items = tc.items.filter(i => i.str.trim()).map(i => ({ s: i.str.trim(), x: i.transform[4], y: i.transform[5], w: i.width }));
+    // etiqueta de cada link = texto dentro del rectángulo
+    const L = [];
+    for (const a of links) {
+      const [x1, y1, x2, y2] = a.rect;
+      const txt = items.filter(i => i.x + i.w / 2 >= x1 - 1 && i.x + i.w / 2 <= x2 + 1 && i.y >= y1 - 2 && i.y <= y2 + 2).map(i => i.s).join(' ').trim();
+      L.push({ a, txt, y: (y1 + y2) / 2, x: x1 });
+    }
+    if (n <= 3) {
+      for (const l of L) { const d = await resolveDest(doc, l.a.dest); if (d) intro.push({ title: l.txt, ...d }); }
+      continue;
+    }
+    // títulos de libro: líneas en mayúsculas que no están dentro de un link
+    const inLink = i => L.some(l => { const [x1, y1, x2, y2] = l.a.rect; return i.x + i.w / 2 >= x1 - 1 && i.x + i.w / 2 <= x2 + 1 && i.y >= y1 - 2 && i.y <= y2 + 2; });
+    const lineMap = new Map();
+    for (const i of items) { if (inLink(i)) continue; const k = Math.round(i.y); (lineMap.get(k) || lineMap.set(k, []).get(k)).push(i); }
+    const heads = [];
+    for (const [y, arr] of lineMap) {
+      const t = arr.sort((a, b) => a.x - b.x).map(i => i.s).join(' ').replace(/\s+/g, ' ').trim();
+      if (/[A-ZÁÉÍÓÚÑ]{3,}/.test(t) && !/^(PRIMER|SEGUNDO|TERCER|CUARTO|QUINTO) LIBRO$/.test(t) && !/^[-–\s\d()]+$/.test(t)) heads.push({ y, t });
+    }
+    const events = [...heads.map(h => ({ y: h.y, x: 0, h })), ...L.map(l => ({ y: l.y, x: l.x, l }))].sort((a, b) => b.y - a.y || a.x - b.x);
+    for (const e of events) {
+      if (e.h) { bookName = e.h.t; continue; }
+      let label = e.l.txt.replace(/O/g, '0').replace(/\s+/g, ' ');
+      const d = await resolveDest(doc, e.l.a.dest); if (!d) continue;
+      if (/^\d+[ab]?$/.test(label)) chapters.push({ bookName, label, ...d });
+      else { const m = label.match(/^[A-Za-zé]+ (\d+)-/); if (m && m[1] === '1') chapters.push({ bookName, label: '118', ...d }); }
+    }
+  }
+  return { intro: intro.filter(i => i.page > lastIndexPage), chapters };
+}
+
+// --- 2. Recorrer el texto ---
+async function parseBible(pdfjsLib, data, onProgress = () => {}) {
+  const doc = await pdfjsLib.getDocument({ data, verbosity: 0 }).promise;
+  const { intro, chapters } = await readIndex(doc);
+  // agrupar capítulos en libros (cambio de nombre de libro en el índice)
+  const books = []; let last = null;
+  // etiquetas repetidas en un libro (p. ej. partes del Salmo 118 cortadas en dos líneas): quedarse con la última
+  for (let i = chapters.length - 1; i >= 0; i--) { const c = chapters[i]; const j = chapters.findIndex((d, k) => k > i && d.bookName === c.bookName && d.label === c.label); if (j > -1) chapters.splice(i, 1); }
+  for (const c of chapters) {
+    if (c.bookName !== last) { books.push({ indexName: c.bookName, chapters: [] }); last = c.bookName; }
+    books[books.length - 1].chapters.push({ label: c.label, page: c.page, y: c.y, verses: [], notes: [] });
+  }
+  books.forEach((b, i) => { const m = BOOKS[i] || [ 'b' + i, b.indexName, b.indexName ]; b.id = m[0]; b.name = m[1]; b.abbr = m[2]; b.intro = []; });
+  // marcas de posición ordenadas: capítulos e introducciones
+  const marks = [];
+  books.forEach((b, bi) => b.chapters.forEach((c, ci) => marks.push({ page: c.page, y: c.y, kind: 'ch', bi, ci })));
+  const extras = [];
+  for (const it of intro) {
+    // ¿es inicio de libro? (coincide con abreviatura) -> introducción del libro
+    marks.push({ page: it.page, y: it.y, kind: 'in', title: it.title });
+  }
+  marks.sort((a, b) => a.page - b.page || b.y - a.y || (a.kind === 'in' ? -1 : 1));
+  // quitar introducciones que caen exactamente en un inicio de capítulo
+  for (let i = marks.length - 1; i >= 0; i--) { const m = marks[i]; if (m.kind === 'in' && marks.some(k => k.kind === 'ch' && k.page === m.page && Math.abs(k.y - m.y) < 6)) marks.splice(i, 1); }
+  // asignar introducciones a libros: una marca 'in' seguida (antes de otra 'ch' de otro libro) por el cap. 1 de un libro
+  for (let i = 0; i < marks.length; i++) {
+    const m = marks[i]; if (m.kind !== 'in') continue;
+    const nx = marks.slice(i + 1).find(k => k.kind !== 'in' || true);
+    if (nx && nx.kind === 'ch' && nx.ci === 0) { m.bi = nx.bi; m.target = 'bookintro'; }
+    else { m.target = 'extra'; m.ei = extras.length; extras.push({ title: m.title, paras: [] }); }
+  }
+
+  const firstPage = marks.length ? marks[0].page : 1;
+  let mi = -1; // marca actual
+  const cur = () => marks[mi];
+  let verse = null; // versículo actual
+  let pendingHead = '';
+  let lastNote = null; // para continuaciones
+  let lastVerseN = 0, lastNoteId = 0; let introOverride = null; let lastHeadY = null; let lastKind = 'text';
+  const VERSE_HDR = /^(Volver al [IÍ]ndice)/i;
+
+  for (let n = firstPage; n <= doc.numPages; n++) {
+    if (n % 25 === 0) onProgress(n / doc.numPages);
+    const p = await doc.getPage(n);
+    const tc = await p.getTextContent();
+    const asc = f => (tc.styles[f] && tc.styles[f].ascent) || 0;
+    // clasificar
+    const raw = tc.items.map(i => ({ s: i.str, sz: sizeOf(i), a: asc(i.fontName), x: i.transform[4], y: i.transform[5], eol: i.hasEOL }));
+    // ids de notas al pie (NT): números ~7pt; notas OT: separador ∗ 8pt o 12pt (Symbol)
+    const pageNoteIds = new Set(raw.filter(r => near(r.sz, 7, 0.6) && isNum(r.s.trim())).map(r => +r.s.trim()));
+    const markers = []; // marcas de nota en el texto en orden: {chap, verseN}
+    const noteChunks = []; // [{id?, text}]
+    let curChunk = null;
+    let firstChunkCont = true;
+    // pasar la marca de fin de línea al elemento anterior (pdf.js la pone en elementos vacíos)
+    const items = [];
+    for (const r of raw) { if (r.s === '') { if (r.eol && items.length) items[items.length - 1].eol = true; continue; } items.push(r); }
+
+    const startIdxForPos = (y) => {
+      // avanzar mi mientras la siguiente marca esté en esta página y por encima o igual a y
+      while (mi + 1 < marks.length && !marks[mi + 1].deferred && (marks[mi + 1].page < n || (marks[mi + 1].page === n && marks[mi + 1].y >= y - 2))) {
+        mi++; verse = null; pendingHead = ''; lastVerseN = 0; introOverride = null;
+      }
+    };
+    const target = () => {
+      const m = cur(); if (!m) return null;
+      if (introOverride) return { type: 'intro', arr: introOverride };
+      if (m.kind === 'ch') return { type: 'ch', ch: books[m.bi].chapters[m.ci], bi: m.bi };
+      if (m.target === 'bookintro') return { type: 'intro', arr: books[m.bi].intro };
+      return { type: 'intro', arr: extras[m.ei].paras };
+    };
+    const addIntroText = (arr, s, newPara) => {
+      if (!arr.length || newPara) arr.push('');
+      arr[arr.length - 1] += s;
+    };
+
+    let prevY = null;
+    const addHead = (txt, r) => { if (pendingHead && lastHeadY !== null && Math.abs(r.y - lastHeadY) > 3 && !/\s$/.test(pendingHead)) pendingHead += ' '; pendingHead += txt; lastHeadY = r.y; };
+    const nextSolid = k => { for (let j = k + 1; j < items.length; j++) if (items[j].s.trim()) return items[j]; return null; };
+    for (let k = 0; k < items.length; k++) {
+      const r = items[k];
+      const t = r.s;
+      const isSym = r.a > 1.0; // fuente Symbol
+      const noteSize = r.sz >= 11.8 && r.sz <= 13.5 && !isSym;
+      const isFootSep = isSym && t.trim() === '∗' && (near(r.sz, 8, 0.8) || near(r.sz, 12, 0.3));
+      const isFootId = near(r.sz, 7, 0.6) && isNum(t.trim());
+      // --- zona de notas ---
+      if (isFootSep || isFootId) {
+        curChunk = { id: isFootId ? +t.trim() : null, text: '' }; noteChunks.push(curChunk); firstChunkCont = false; continue;
+      }
+      if (noteSize && !(r.sz > 17)) {
+        if (!curChunk) { // continuación de nota de la página anterior
+          if (lastNote) { lastNote.t += (lastNote.t.endsWith('-') ? '' : (lastNote._eol ? ' ' : '')) + t; lastNote._eol = r.eol; }
+          continue;
+        }
+        curChunk.text += t + (r.eol ? ' ' : '');
+        continue;
+      }
+      if (t.trim() === '' && curChunk) { curChunk.text += t; continue; }
+      if (curChunk && t.trim() === '') continue;
+      // --- zona de texto ---
+      startIdxForPos(r.y);
+      if (r.sz >= 27.5 || (near(r.sz, 24, 0.6) && r.a > 0.958 && r.a < 0.97)) {
+        const nb = marks.slice(mi + 1).find(m => m.kind === 'ch');
+        const c0 = cur(); const atOwnStart = c0 && c0.kind === 'ch' && c0.ci === 0 && !books[c0.bi].chapters[0].verses.length;
+        if (nb && nb.ci === 0 && !atOwnStart) introOverride = books[nb.bi].intro;
+      }
+      const tg = target();
+      if (!tg) continue;
+      if (VERSE_HDR.test(t.trim())) continue;
+      if (tg.type === 'intro') {
+        if (r.sz < 9) continue;
+        const np = prevY !== null && (prevY - r.y) > r.sz * 1.9;
+        if (r.sz >= 20) { tg.arr.push('## ' + t.trim()); tg.arr.push(''); }
+        else addIntroText(tg.arr, t + (r.eol ? ' ' : ''), np);
+        prevY = r.y; continue;
+      }
+      const ch = tg.ch;
+      if (t.trim() === '') { if (lastKind === 'head') { const nx = items[k + 1]; if (!/\s$/.test(pendingHead) && !(nx && Math.abs(nx.x - r.x) < 2.5)) pendingHead += ' '; } else if (verse && !/\s$/.test(verse.t)) verse.t += ' '; continue; }
+      lastKind = (r.sz >= 20 || near(r.sz, 14.5, 0.8) || (near(r.sz, 18, 0.7) && r.a < 0.955 && r.a > 0.9)) ? 'head' : (near(r.sz, 18, 0.7) && /^[A-ZÁÉÍÓÚÑ.]\s?$/.test(t) && (lastKind === 'head' || nextSolid(k) && near(nextSolid(k).sz, 14.5, 0.8)) ? 'head' : 'text');
+      // encabezado de capítulo (26pt): si anuncia el capítulo siguiente y el enlace del índice falló, saltar a él
+      if (near(r.sz, 26, 0.7)) {
+        const m = t.replace(/\(.*$/, '').match(/(\d+[ab]?)\s*$/);
+        const c0 = cur();
+        if (m && c0 && c0.kind === 'ch') {
+          const pcIdx = marks.findIndex(k => k.kind === 'ch' && k.bi === c0.bi && k.ci === c0.ci - 1);
+          const pc = books[c0.bi].chapters[c0.ci - 1];
+          if (pc && pc.label === m[1] && !pc.verses.length && pcIdx > -1) {
+            marks[mi].deferred = true; mi = pcIdx; verse = null; pendingHead = ''; lastVerseN = 0; introOverride = null;
+            continue;
+          }
+          const nc = books[c0.bi].chapters[c0.ci + 1];
+          if (nc && nc.label === m[1] && books[c0.bi].chapters[c0.ci].label !== m[1]) {
+            const idx = marks.findIndex(k => k.kind === 'ch' && k.bi === c0.bi && k.ci === c0.ci + 1);
+            if (idx > mi) { marks[idx].deferred = false; mi = idx; verse = null; pendingHead = ''; lastVerseN = 0; introOverride = null; }
+          }
+        }
+        continue;
+      }
+      // encabezado de capítulo (26pt) / títulos de sección
+      if (r.sz >= 20) { if (r.sz < 25.5 && t.trim() && !/\d+$/.test(t.trim())) addHead((pendingHead && !/\s$/.test(pendingHead) ? ' ' : '') + t.trim(), r); continue; }
+      if (near(r.sz, 18, 0.7) && r.a < 0.955 && r.a > 0.9) { addHead(t, r); continue; } // subtítulo OT (Cambria)
+      if (near(r.sz, 14.5, 0.8)) { addHead(t, r); continue; } // versalitas NT
+      if (near(r.sz, 18, 0.7) && nextSolid(k) && near(nextSolid(k).sz, 14.5, 0.8) && /^[A-ZÁÉÍÓÚÑ¿¡]\s?$/.test(t)) { addHead(t.trim(), r); continue; }
+      if (isSym && t.trim() === '∗' && near(r.sz, 11.5, 0.35)) { // marca de nota OT
+        markers.push({ ch, v: verse ? verse.n : null }); continue;
+      }
+      const vm = t.trim().match(/^(?:\(\d+\)\s*)?(\d{1,4})$/);
+      if (r.sz >= 10.2 && r.sz < 11.8 && vm) {
+        const num = +vm[1];
+        const nxt = items.slice(k + 1).find(z => z.s.trim());
+        const nxtTxt = nxt ? nxt.s.trim() : '';
+        const expV = lastVerseN + 1;
+        let asNote = false;
+        if (num > 180 || (lastNoteId && num === lastNoteId + 1 && num !== expV && num > 5)) asNote = true;
+        else if (pageNoteIds.has(num)) {
+          if (num !== expV) asNote = true;
+          else asNote = /^[,.;:)\]»”’!?]/.test(nxtTxt) || /^[a-záéíóúñ]/.test(nxtTxt);
+        }
+        // un número que no sigue la secuencia y es nota esperada
+        if (asNote) { markers.push({ ch, v: verse ? verse.n : null, id: num }); lastNoteId = num; continue; }
+        verse = { n: num, t: '' }; if (pendingHead.trim()) { verse.h = cleanHead(pendingHead); pendingHead = ''; }
+        ch.verses.push(verse); lastVerseN = num; continue;
+      }
+      if (r.sz >= 15.5 && r.sz <= 19.6 && !isSym) {
+        let s = t;
+        // quitar encabezado tipo "MATEO II" en el NT
+        if (/^[A-ZÁÉÍÓÚÑ0-9 ]+ [IVXLC]+$/.test(s.trim()) && s.trim().length < 40) continue;
+        s = s.replace(/Volver al [IÍ]ndice/gi, '').replace(/\b[A-ZÁÉÍÓÚÑ]{3,}(?: [A-ZÁÉÍÓÚÑ]+)? [IVXLC]{1,7}\b\s*/g, m => m);
+        if (!verse && !ch.verses.length) { // texto antes del primer versículo: título
+          if (!/^\(\d+,/.test(s.trim()) && !/^[-\d, )]+$/.test(s.trim())) addHead(s, r);
+          continue;
+        }
+        if (!verse) { // texto antes del primer número (algunos capítulos empiezan sin número)
+          if (!s.trim() && !ch.verses.length) continue;
+          verse = { n: ch.verses.length ? ch.verses[ch.verses.length - 1].n : 1, t: '' };
+          if (!ch.verses.length || ch.verses[ch.verses.length - 1] !== verse) { if (pendingHead.trim()) { verse.h = cleanHead(pendingHead); pendingHead = ''; } ch.verses.push(verse); lastVerseN = verse.n; }
+        }
+        verse.t += s + (r.eol ? ' ' : '');
+        continue;
+      }
+    }
+    // emparejar notas de esta página con sus marcas
+    const chunks = noteChunks.filter(c => c.text.trim());
+    const byId = new Map(markers.filter(m => m.id != null).map(m => [m.id, m]));
+    const plain = markers.filter(m => m.id == null);
+    let pi = 0;
+    for (const c of chunks) {
+      let mk = c.id != null ? byId.get(c.id) : plain[pi++];
+      let text = c.text.replace(/\s+/g, ' ').trim();
+      const lm = text.match(/^((\d+)(?:\s?[-–ss.y,]+\s?\d*)*)\.\s*/);
+      let label = null, vn = null;
+      if (lm) { label = lm[1].trim(); vn = +lm[2]; }
+      let ch = mk ? mk.ch : (lastNote ? lastNote._ch : null);
+      if (!ch) continue;
+      const v = vn ?? (mk && mk.v) ?? 1;
+      const note = { v, l: label || String(v), t: text, _ch: ch };
+      ch.notes.push(note); lastNote = note;
+    }
+    p.cleanup();
+  }
+  onProgress(1);
+  // limpieza
+  const fix = s => s.replace(/\s+/g, ' ').replace(/ ([,.;:])/g, '$1').trim();
+  for (const b of books) {
+    // si un capítulo quedó vacío y el anterior reinicia en 1, mover esa parte
+    for (let i = 1; i < b.chapters.length; i++) {
+      const c = b.chapters[i], pc = b.chapters[i - 1];
+      if (c.verses.length) continue;
+      const j = pc.verses.findIndex((v, k) => k > 2 && v.n === 1);
+      if (j > 0) { c.verses = pc.verses.splice(j); const nmax = pc.verses[pc.verses.length - 1].n; const mv = pc.notes.filter((nn, k) => k > 0 && nn.v <= 3 && pc.notes[k - 1].v > nn.v); if (mv.length) { const idx = pc.notes.indexOf(mv[0]); c.notes = pc.notes.splice(idx); } }
+    }
+    b.intro = b.intro.map(fix).filter(Boolean);
+    for (const c of b.chapters) {
+      delete c.page; delete c.y;
+      c.verses = c.verses.map(v => ({ ...v, t: fix(v.t) })).filter(v => v.t);
+      c.notes = c.notes.map(nn => ({ v: nn.v, l: nn.l, t: fix(nn.t) }));
+    }
+  }
+  for (const e of extras) e.paras = e.paras.map(fix).filter(Boolean);
+  await doc.destroy();
+  return { books: books.map(({ indexName, ...b }) => b), extras };
+}
+function cleanHead(h) { return h.replace(/\s+/g, ' ').replace(/\s+\./g, '.').trim(); }
+
+
+// ---------- utilidades ----------
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const ls = { get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
+const todayStr = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const dayDiff = (a, b) => { const [y1, m1, d1] = a.split('-').map(Number), [y2, m2, d2] = b.split('-').map(Number); return Math.round((Date.UTC(y2, m2 - 1, d2) - Date.UTC(y1, m1 - 1, d1)) / 864e5); };
+const NT_START = 46;
+
+// ---------- IndexedDB para el texto ----------
+const idb = {
+  open() { return new Promise((res, rej) => { const r = indexedDB.open('straubinger', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); },
+  async get(k) { const d = await this.open(); return new Promise((res, rej) => { const r = d.transaction('kv').objectStore('kv').get(k); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); },
+  async set(k, v) { const d = await this.open(); return new Promise((res, rej) => { const t = d.transaction('kv', 'readwrite'); t.objectStore('kv').put(v, k); t.oncomplete = () => res(); t.onerror = () => rej(t.error); }); }
+};
+
+// ---------- estado del usuario (por documentos: "general" + uno por libro) ----------
+// general: {pos:{b,c}, plan:{start, done:{}}, set:{theme, fs}, u}
+// libro:   {h:{"c.v":"y"}, n:{"c.v":"texto"}, u}
+let S = ls.get('st_docs', {}) || {};
+if (!S.general) S.general = { pos: null, plan: { start: null, done: {} }, set: { theme: 'auto', fs: 19 }, u: 0 };
+const dirty = new Set();
+const G = () => S.general;
+const bookDoc = id => (S['b_' + id] ||= { h: {}, n: {}, u: 0 });
+function touch(key) { S[key].u = Date.now(); dirty.add(key); ls.set('st_docs', S); scheduleSync(); }
+
+let BIB = null, FLAT = [], cur = { b: 0, c: 0 };
+
+// ---------- arranque ----------
+applySettings();
+(async () => {
+  try { BIB = await idb.get('bible'); } catch { BIB = null; }
+  if (BIB && BIB.v === 2) startReader(); else showWelcome();
+})();
+
+function showWelcome() { $('#welcome').classList.remove('hide'); $('#reader').classList.add('hide'); $('#foot').classList.add('hide'); }
+
+async function loadPdf(file) {
+  $('#welcome').classList.remove('hide'); $('#reader').classList.add('hide'); $('#foot').classList.add('hide');
+  closeAll(); $('#prog').classList.remove('hide'); $('#drop').classList.add('hide');
+  const setP = (f, t) => { $('#progBar').style.width = Math.round(f * 100) + '%'; $('#progTxt').textContent = t; };
+  try {
+    setP(0.02, 'Abriendo el lector de PDF…');
+    const base = new URL('./', location.href).href;
+    const pdfjs = await import(base + 'pdf.min.mjs');
+    if (!globalThis.pdfjsWorker) globalThis.pdfjsWorker = await import(base + 'pdf.worker.min.mjs');
+    pdfjs.GlobalWorkerOptions.workerSrc = base + 'pdf.worker.min.mjs';
+    setP(0.04, 'Leyendo el archivo…');
+    const data = new Uint8Array(await file.arrayBuffer());
+    const t0 = Date.now();
+    const res = await parseBible(pdfjs, data, f => {
+      const el = (Date.now() - t0) / 1000, left = f > 0.05 ? Math.round(el / f - el) : null;
+      setP(0.05 + f * 0.9, 'Procesando páginas… ' + Math.round(f * 100) + '%' + (left != null ? ' · faltan ~' + (left > 60 ? Math.round(left / 60) + ' min' : left + ' s') : ''));
+    });
+    if (!res.books.length || res.books.length < 60) throw new Error('No reconocí la estructura de este PDF.');
+    setP(0.97, 'Guardando en tu celular…');
+    BIB = { v: 2, books: res.books, extras: res.extras, at: Date.now(), name: file.name };
+    await idb.set('bible', BIB);
+    setP(1, 'Listo');
+    $('#prog').classList.add('hide'); $('#drop').classList.remove('hide');
+    startReader();
+  } catch (e) {
+    console.error(e);
+    setP(0, 'No se pudo procesar el PDF: ' + (e && e.message ? e.message : e) + ' Intenta de nuevo.');
+    $('#drop').classList.remove('hide');
+  }
+}
+$('#pdfIn').addEventListener('change', e => { const f = e.target.files[0]; if (f) loadPdf(f); e.target.value = ''; });
+$('#pdfIn2').addEventListener('change', e => { const f = e.target.files[0]; if (f) loadPdf(f); e.target.value = ''; });
+
+function startReader() {
+  FLAT = []; BIB.books.forEach((b, bi) => b.chapters.forEach((c, ci) => FLAT.push({ bi, ci })));
+  // índice de búsqueda en minúsculas sin acentos (se calcula al primer uso)
+  $('#welcome').classList.add('hide'); $('#reader').classList.remove('hide'); $('#foot').classList.remove('hide');
+  const p = G().pos;
+  if (p && BIB.books[p.b] && BIB.books[p.b].chapters[p.c]) cur = { b: p.b, c: p.c }; else cur = { b: 0, c: 0 };
+  renderChapter(p && p.v ? p.v : null);
+  updateRibbon();
+  $('#bibInfo').textContent = 'Guardado en este dispositivo · ' + BIB.books.length + ' libros · ' + FLAT.length + ' capítulos.';
+}
+
+// ---------- lectura ----------
+const key = (c, v) => c + '.' + v;
+function renderChapter(scrollV) {
+  const b = BIB.books[cur.b], c = b.chapters[cur.c];
+  const bd = bookDoc(b.id);
+  $('#whereTxt').innerHTML = esc(b.name.replace(/ \(.*\)/, '')) + ' <small>' + esc(c.label) + '</small>';
+  const notesBy = {};
+  for (const n of c.notes) (notesBy[n.v] ||= []).push(n);
+  let h = '<div class="chT">' + esc(b.name) + '</div><div class="chSub">' + (b.id === 'sal' ? 'Salmo ' : 'Capítulo ') + esc(c.label) + ' · ' + c.verses.length + ' versículos</div>';
+  if (cur.c === 0 && b.intro && b.intro.length) h += '<button class="introBtn" id="introOpen"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/></svg>Introducción de Mons. Straubinger a este libro</button>';
+  h += '<div class="txt" id="txt"><p>';
+  for (const v of c.verses) {
+    if (v.h) { const sc = v.h === v.h.toUpperCase() && /[A-ZÁÉÍÓÚ]{3}/.test(v.h); h += '</p><h3' + (sc ? ' class="sc"' : '') + '>' + esc(sc ? v.h.toLowerCase().replace(/^./, m => m.toUpperCase()) : v.h) + '</h3><p>'; }
+    const k = key(c.label, v.n), col = bd.h[k];
+    h += '<span class="v' + (col ? ' h' + col : '') + '" data-n="' + v.n + '"><sup>' + v.n + '</sup>' + esc(v.t) + (notesBy[v.n] ? '<span class="nm">∗</span>' : '') + (bd.n[k] ? '<span class="um"></span>' : '') + '</span> ';
+  }
+  h += '</p></div>';
+  const fi = flatIdx();
+  const day = planDayOf(fi);
+  h += '<div class="done">';
+  if (day != null && G().plan.start) { const done = !!G().plan.done[day]; h += '<button class="chip' + (done ? ' on' : '') + '" id="dayChip">' + (done ? '✓ Día ' + (day + 1) + ' leído' : 'Marcar día ' + (day + 1) + ' como leído') + '</button>'; }
+  h += '</div>';
+  $('#reader').innerHTML = h;
+  const io = $('#introOpen'); if (io) io.onclick = () => openIntro(b.name, b.intro);
+  const dc = $('#dayChip'); if (dc) dc.onclick = () => { const p = G().plan; if (p.done[day]) delete p.done[day]; else p.done[day] = true; touch('general'); renderChapter(); updateRibbon(); };
+  $('#prevBtn').disabled = fi <= 0; $('#nextBtn').disabled = fi >= FLAT.length - 1;
+  const pv = FLAT[fi - 1], nx = FLAT[fi + 1];
+  $('#prevTxt').textContent = pv ? shortRef(pv.bi, pv.ci) : 'Anterior';
+  $('#nextTxt').textContent = nx ? shortRef(nx.bi, nx.ci) : 'Siguiente';
+  if (scrollV) { const el = document.querySelector('.v[data-n="' + scrollV + '"]'); if (el) { el.scrollIntoView({ block: 'center' }); } } else window.scrollTo(0, 0);
+  savePos();
+  watchScroll();
+}
+const shortRef = (bi, ci) => BIB.books[bi].abbr + ' ' + BIB.books[bi].chapters[ci].label;
+const flatIdx = () => FLAT.findIndex(f => f.bi === cur.b && f.ci === cur.c);
+function go(bi, ci, v) { cur = { b: bi, c: ci }; closeAll(); renderChapter(v); if (v) flash(v); }
+function flash(v) { const el = document.querySelector('.v[data-n="' + v + '"]'); if (el) { el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); } }
+$('#prevBtn').onclick = () => { const f = FLAT[flatIdx() - 1]; if (f) go(f.bi, f.ci); };
+$('#nextBtn').onclick = () => { const f = FLAT[flatIdx() + 1]; if (f) go(f.bi, f.ci); };
+
+let posTimer = null, topV = null, scrollObs = null;
+function watchScroll() {
+  if (scrollObs) scrollObs.disconnect();
+  scrollObs = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting && e.boundingClientRect.top < 200) { topV = +e.target.dataset.n; } savePosSoon(); }, { rootMargin: '-80px 0px -70% 0px' });
+  document.querySelectorAll('.v').forEach(el => scrollObs.observe(el));
+}
+function savePosSoon() { clearTimeout(posTimer); posTimer = setTimeout(savePos, 2500); }
+function savePos() {
+  const p = G().pos || {}, v = topV || null;
+  if (p.b === cur.b && p.c === cur.c && (p.v || null) === v) return;
+  G().pos = { b: cur.b, c: cur.c, v }; touch('general');
+}
+
+// ---------- hoja del versículo ----------
+let selV = null;
+$('#reader').addEventListener('click', e => {
+  const s = e.target.closest('.v'); if (!s) return;
+  openSheet(+s.dataset.n);
+});
+function openSheet(n) {
+  const b = BIB.books[cur.b], c = b.chapters[cur.c], v = c.verses.find(x => x.n === n); if (!v) return;
+  selV = n;
+  document.querySelectorAll('.v.sel').forEach(x => x.classList.remove('sel'));
+  document.querySelector('.v[data-n="' + n + '"]')?.classList.add('sel');
+  const bd = bookDoc(b.id), k = key(c.label, n);
+  $('#sRef').textContent = b.name.replace(/ \(.*\)/, '') + ' ' + c.label + ':' + n;
+  $('#sQ').textContent = v.t;
+  document.querySelectorAll('#sw button').forEach(x => x.classList.toggle('on', (bd.h[k] || '') === x.dataset.c && !!bd.h[k]));
+  $('#myNote').value = bd.n[k] || '';
+  const ns = c.notes.filter(x => x.v === n);
+  $('#sNotes').innerHTML = ns.length ? '<div class="lbl">Nota de Mons. Straubinger</div>' + ns.map(x => '<div class="snote">' + esc(x.t).replace(/^([\d\s\-–,.sy]+?\.)\s/, '<b>$1</b> ') + '</div>').join('') : '';
+  $('#scrim').classList.remove('hide'); $('#sheet').classList.remove('hide'); $('#sheet').scrollTop = 0;
+}
+function closeSheet() {
+  if ($('#sheet').classList.contains('hide')) return;
+  saveMyNote();
+  $('#scrim').classList.add('hide'); $('#sheet').classList.add('hide');
+  document.querySelectorAll('.v.sel').forEach(x => x.classList.remove('sel'));
+}
+$('#scrim').onclick = closeSheet; $('#sDone').onclick = closeSheet;
+$('#sw').addEventListener('click', e => {
+  const btn = e.target.closest('button'); if (!btn || selV == null) return;
+  const b = BIB.books[cur.b], c = b.chapters[cur.c], bd = bookDoc(b.id), k = key(c.label, selV), col = btn.dataset.c;
+  if (!col || bd.h[k] === col) delete bd.h[k]; else bd.h[k] = col;
+  touch('b_' + b.id);
+  const el = document.querySelector('.v[data-n="' + selV + '"]');
+  el.classList.remove('hy', 'hg', 'hb', 'hp'); if (bd.h[k]) el.classList.add('h' + bd.h[k]);
+  document.querySelectorAll('#sw button').forEach(x => x.classList.toggle('on', !!bd.h[k] && bd.h[k] === x.dataset.c));
+});
+let noteT = null;
+$('#myNote').addEventListener('input', () => { clearTimeout(noteT); noteT = setTimeout(saveMyNote, 800); });
+function saveMyNote() {
+  if (selV == null || !BIB) return;
+  const b = BIB.books[cur.b], c = b.chapters[cur.c], bd = bookDoc(b.id), k = key(c.label, selV), t = $('#myNote').value.trim();
+  if ((bd.n[k] || '') === t) return;
+  if (t) bd.n[k] = t; else delete bd.n[k];
+  touch('b_' + b.id);
+  const el = document.querySelector('.v[data-n="' + selV + '"]');
+  if (el) { const um = el.querySelector('.um'); if (t && !um) el.insertAdjacentHTML('beforeend', '<span class="um"></span>'); if (!t && um) um.remove(); }
+}
+$('#copyBtn').onclick = async () => {
+  const txt = $('#sQ').textContent + ' (' + $('#sRef').textContent + ', trad. Straubinger)';
+  try { await navigator.clipboard.writeText(txt); $('#copyBtn').textContent = 'Copiado'; } catch { $('#copyBtn').textContent = 'No se pudo'; }
+  setTimeout(() => $('#copyBtn').textContent = 'Copiar', 1500);
+};
+
+// ---------- paneles ----------
+function openPanel(id) { closeSheet(); document.querySelectorAll('.panel').forEach(p => p.classList.add('hide')); $(id).classList.remove('hide'); $(id).scrollTop = 0; }
+function closeAll() { closeSheet(); document.querySelectorAll('.panel').forEach(p => p.classList.add('hide')); }
+document.querySelectorAll('[data-close]').forEach(b => b.onclick = closeAll);
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { if (!$('#sheet').classList.contains('hide')) closeSheet(); else closeAll(); }
+  if (!BIB || e.target.matches('input,textarea') || !$('#sheet').classList.contains('hide')) return;
+  if (e.key === 'ArrowLeft') $('#prevBtn').click(); if (e.key === 'ArrowRight') $('#nextBtn').click();
+});
+
+// selector de libro / capítulo
+let pickT = 'at', pickBook = null;
+$('#whereBtn').onclick = () => { if (!BIB) return; pickT = cur.b >= NT_START ? 'nt' : 'at'; pickBook = null; renderPick(); openPanel('#pPick'); };
+$('#testSeg').addEventListener('click', e => { const t = e.target.closest('button')?.dataset.t; if (!t) return; pickT = t; pickBook = null; renderPick(); });
+function renderPick() {
+  document.querySelectorAll('#testSeg button').forEach(x => x.classList.toggle('on', x.dataset.t === pickT));
+  if (pickBook != null) {
+    const b = BIB.books[pickBook], rd = new Set();
+    $('#pickBody').innerHTML = '<button class="row" id="pkBack"><b>‹ Libros</b></button><div class="grp">' + esc(b.name) + '</div>' +
+      (b.intro && b.intro.length ? '<button class="introBtn" id="pkIntro">Introducción</button>' : '') +
+      '<div class="chs">' + b.chapters.map((c, ci) => '<button data-ci="' + ci + '" class="' + (pickBook === cur.b && ci === cur.c ? 'cur' : '') + '">' + esc(c.label) + '</button>').join('') + '</div>';
+    $('#pkBack').onclick = () => { pickBook = null; renderPick(); };
+    const pi = $('#pkIntro'); if (pi) pi.onclick = () => openIntro(b.name, b.intro);
+    $('#pickBody').querySelectorAll('.chs button').forEach(x => x.onclick = () => go(pickBook, +x.dataset.ci));
+    return;
+  }
+  const range = pickT === 'at' ? [0, NT_START] : [NT_START, BIB.books.length];
+  const groups = pickT === 'at' ? [['Pentateuco e históricos', 0, 21], ['Sapienciales', 21, 28], ['Proféticos', 28, 46]] : [['Evangelios y Hechos', 46, 51], ['Cartas de San Pablo', 51, 65], ['Cartas católicas y Apocalipsis', 65, 73]];
+  let h = '';
+  for (const [g, a, z] of groups) {
+    h += '<div class="grp">' + g + '</div><div class="bk">';
+    for (let i = Math.max(a, range[0]); i < Math.min(z, range[1], BIB.books.length); i++) h += '<button data-bi="' + i + '" class="' + (i === cur.b ? 'cur' : '') + '">' + esc(BIB.books[i].name) + '</button>';
+    h += '</div>';
+  }
+  const ex = (BIB.extras || []).filter(x => x.paras.length > 2);
+  if (pickT === 'at' && ex.length) h += '<div class="grp">Prólogos</div><div class="bk">' + ex.map((x, i) => '<button data-ex="' + i + '">' + esc(x.title.replace(/\b([A-ZÁÉÍÓÚ]) (?=[A-ZÁÉÍÓÚ])/g, '$1').toLowerCase().replace(/^./, m => m.toUpperCase())) + '</button>').join('') + '</div>';
+  $('#pickBody').innerHTML = h;
+  $('#pickBody').querySelectorAll('[data-bi]').forEach(x => x.onclick = () => { pickBook = +x.dataset.bi; if (BIB.books[pickBook].chapters.length === 1) go(pickBook, 0); else renderPick(); });
+  $('#pickBody').querySelectorAll('[data-ex]').forEach(x => x.onclick = () => { const e = ex[+x.dataset.ex]; openIntro(x.textContent, e.paras); });
+}
+function openIntro(title, paras) {
+  $('#introT').textContent = title;
+  $('#introBody').innerHTML = paras.map(p => p.startsWith('## ') ? '<h4>' + esc(p.slice(3)) + '</h4>' : '<p>' + esc(p) + '</p>').join('');
+  openPanel('#pIntro');
+}
+
+// ---------- plan de 1 año ----------
+const PLAN_DAYS = 365;
+const planRange = d => [Math.floor(d * FLAT.length / PLAN_DAYS), Math.floor((d + 1) * FLAT.length / PLAN_DAYS)];
+function planDayOf(fi) { if (fi < 0) return null; const d = Math.floor((fi * PLAN_DAYS + PLAN_DAYS - 1) / FLAT.length); for (let x = Math.max(0, d - 1); x <= Math.min(PLAN_DAYS - 1, d + 1); x++) { const [a, z] = planRange(x); if (fi >= a && fi < z) return x; } return null; }
+const planToday = () => { const s = G().plan.start; if (!s) return null; return Math.min(PLAN_DAYS - 1, Math.max(0, dayDiff(s, todayStr()))); };
+function planLabel(d) { const [a, z] = planRange(d); const f = FLAT[a], l = FLAT[z - 1]; if (!f) return ''; const fb = BIB.books[f.bi], lb = BIB.books[l.bi]; return fb === lb ? fb.abbr + ' ' + fb.chapters[f.ci].label + (z - a > 1 ? '–' + lb.chapters[l.ci].label : '') : shortRef(f.bi, f.ci) + ' – ' + shortRef(l.bi, l.ci); }
+function updateRibbon() { const n = Object.keys(G().plan.done || {}).length; $('#ribbon').style.height = (34 + Math.round(n / PLAN_DAYS * 46)) + 'px'; $('#ribbon').title = 'Plan: ' + n + ' de ' + PLAN_DAYS + ' días'; }
+$('#btnPlan').onclick = () => { if (!BIB) return; renderPlan(); openPanel('#pPlan'); };
+function renderPlan() {
+  const p = G().plan, done = p.done || {}, n = Object.keys(done).length;
+  if (!p.start) {
+    $('#planBody').innerHTML = '<p style="font:400 18px/1.6 Literata,serif">Lee toda la Biblia en 365 días, unos 3 o 4 capítulos al día, en el orden de esta edición.</p><div class="lbl">Fecha de inicio</div><input type="date" id="planStart" value="' + todayStr() + '"><p style="margin-top:16px"><button class="primary" id="planGo">Comenzar el plan</button></p>';
+    $('#planGo').onclick = () => { p.start = $('#planStart').value || todayStr(); p.done = {}; touch('general'); renderPlan(); updateRibbon(); renderChapter(topV); };
+    return;
+  }
+  const t = planToday(), behind = Array.from({ length: (t ?? 0) + 1 }, (_, i) => i).filter(i => !done[i]).length;
+  let h = '<div class="bar" style="height:10px"><i style="width:' + (n / PLAN_DAYS * 100) + '%"></i></div><div class="fine" style="margin-bottom:16px">' + n + ' de ' + PLAN_DAYS + ' días leídos · ' + Math.round(n / PLAN_DAYS * 100) + '%' + (behind > 1 ? ' · ' + (behind - 1) + ' día(s) pendientes' : '') + '</div>';
+  const day = d => { const [a, z] = planRange(d); return '<div class="row" style="display:flex;gap:10px;align-items:center"><button class="chip' + (done[d] ? ' on' : '') + '" data-tog="' + d + '" aria-label="Marcar día ' + (d + 1) + '" style="padding:0;width:44px;justify-content:center;flex:none">' + (done[d] ? '✓' : d + 1) + '</button><div style="flex:1"><div class="ref">Día ' + (d + 1) + (d === t ? ' · hoy' : '') + '</div><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px">' + FLAT.slice(a, z).map((f, i) => '<button class="ghost" style="min-height:38px;padding:6px 12px" data-go="' + (a + i) + '">' + esc(shortRef(f.bi, f.ci)) + '</button>').join('') + '</div></div></div>'; };
+  h += '<div class="grp">Hoy</div>' + day(t);
+  h += '<div class="grp">Todos los días</div><div id="allDays"></div><p><button class="ghost" id="morePlan">Mostrar más días</button></p>';
+  h += '<p class="fine" style="margin-top:20px">Comenzaste el ' + esc(p.start) + '. <button class="ghost" id="planReset" style="margin-left:6px">Reiniciar plan</button></p>';
+  $('#planBody').innerHTML = h;
+  let shown = 0; const more = () => { const z = Math.min(PLAN_DAYS, shown + 60); let s = ''; for (let d = shown; d < z; d++) if (d !== t) s += day(d); $('#allDays').insertAdjacentHTML('beforeend', s); shown = z; if (shown >= PLAN_DAYS) $('#morePlan').classList.add('hide'); };
+  shown = Math.max(0, Math.min(t - 3, PLAN_DAYS - 60)); more();
+  $('#morePlan').onclick = more;
+  $('#planReset').onclick = e => { const btn = e.target; if (btn.dataset.sure) { p.start = null; p.done = {}; touch('general'); renderPlan(); updateRibbon(); } else { btn.dataset.sure = 1; btn.textContent = '¿Seguro? Toca otra vez'; } };
+}
+$('#planBody').addEventListener('click', e => {
+  const g = e.target.closest('[data-go]'); if (g) { const f = FLAT[+g.dataset.go]; go(f.bi, f.ci); return; }
+  const tg = e.target.closest('[data-tog]'); if (tg) { const d = +tg.dataset.tog, p = G().plan; if (p.done[d]) delete p.done[d]; else p.done[d] = true; touch('general'); renderPlan(); updateRibbon(); }
+});
+
+// ---------- lo mío ----------
+let mineM = 'n';
+$('#btnMine').onclick = () => { if (!BIB) return; renderMine(); openPanel('#pMine'); };
+$('#mineSeg').addEventListener('click', e => { const m = e.target.closest('button')?.dataset.m; if (!m) return; mineM = m; renderMine(); });
+function renderMine() {
+  document.querySelectorAll('#mineSeg button').forEach(x => x.classList.toggle('on', x.dataset.m === mineM));
+  const out = [];
+  BIB.books.forEach((b, bi) => {
+    const bd = S['b_' + b.id]; if (!bd) return;
+    const src = mineM === 'n' ? bd.n : bd.h;
+    for (const k of Object.keys(src)) {
+      const [cl, vn] = [k.slice(0, k.lastIndexOf('.')), +k.slice(k.lastIndexOf('.') + 1)];
+      const ci = b.chapters.findIndex(c => c.label === cl); if (ci < 0) continue;
+      const v = b.chapters[ci].verses.find(x => x.n === vn);
+      out.push({ bi, ci, vn, ord: bi * 1e6 + ci * 1000 + vn, ref: b.name.replace(/ \(.*\)/, '') + ' ' + cl + ':' + vn, t: v ? v.t : '', note: mineM === 'n' ? src[k] : null, col: mineM === 'h' ? src[k] : null });
+    }
+  });
+  out.sort((a, b) => a.ord - b.ord);
+  if (!out.length) { $('#mineBody').innerHTML = '<div class="empty">' + (mineM === 'n' ? 'Aún no tienes notas. Toca un versículo y escribe en «Mi nota».' : 'Aún no tienes subrayados. Toca un versículo y elige un color.') + '</div>'; return; }
+  $('#mineBody').innerHTML = '<div class="fine" style="margin-bottom:6px">' + out.length + (mineM === 'n' ? ' notas' : ' subrayados') + '</div>' + out.map((o, i) => '<button class="row" data-i="' + i + '"><div class="ref">' + esc(o.ref) + '</div>' + (o.note ? '<div style="font-weight:600;margin-bottom:4px">' + esc(o.note) + '</div><div class="q" style="color:var(--muted);font-size:14.5px">' + esc(o.t) + '</div>' : '<div class="q"><span class="v h' + o.col + '">' + esc(o.t) + '</span></div>') + '</button>').join('');
+  $('#mineBody').querySelectorAll('[data-i]').forEach(x => x.onclick = () => { const o = out[+x.dataset.i]; go(o.bi, o.ci, o.vn); });
+}
+
+// ---------- búsqueda ----------
+let scope = 'all', searchIdx = null, sT = null;
+$('#btnSearch').onclick = () => { if (!BIB) return; openPanel('#pSearch'); setTimeout(() => $('#q').focus(), 50); };
+$('#scopeSeg').addEventListener('click', e => { const s = e.target.closest('button')?.dataset.s; if (!s) return; scope = s; document.querySelectorAll('#scopeSeg button').forEach(x => x.classList.toggle('on', x.dataset.s === s)); doSearch(); });
+$('#q').addEventListener('input', () => { clearTimeout(sT); sT = setTimeout(doSearch, 300); });
+function doSearch() {
+  const q = norm($('#q').value.trim());
+  if (q.length < 3) { $('#searchBody').innerHTML = '<div class="empty">Escribe al menos 3 letras.</div>'; return; }
+  const res = []; let total = 0;
+  BIB.books.forEach((b, bi) => {
+    if ((scope === 'at' && bi >= NT_START) || (scope === 'nt' && bi < NT_START)) return;
+    b.chapters.forEach((c, ci) => {
+      const list = scope === 'notes' ? c.notes.map(n => ({ n: n.v, t: n.t })) : c.verses;
+      for (const v of list) { if (norm(v.t).includes(q)) { total++; if (res.length < 200) res.push({ bi, ci, n: v.n, t: v.t }); } }
+    });
+  });
+  const hl = t => { const nt = norm(t); let out = '', i = 0, j; while ((j = nt.indexOf(q, i)) > -1) { out += esc(t.slice(i, j)) + '<mark>' + esc(t.slice(j, j + q.length)) + '</mark>'; i = j + q.length; } return out + esc(t.slice(i)); };
+  const clip = t => { if (scope !== 'notes' || t.length < 260) return t; const j = norm(t).indexOf(q); const a = Math.max(0, j - 100); return (a ? '…' : '') + t.slice(a, a + 260) + '…'; };
+  $('#searchBody').innerHTML = '<div class="fine" style="margin:8px 0">' + (total ? total + ' resultado' + (total > 1 ? 's' : '') + (total > 200 ? ' · se muestran los primeros 200' : '') : 'Sin resultados') + '</div>' + res.map((r, i) => '<button class="row" data-i="' + i + '"><div class="ref">' + esc(shortRef(r.bi, r.ci)) + ':' + r.n + (scope === 'notes' ? ' · nota' : '') + '</div><div class="q">' + hl(clip(r.t)) + '</div></button>').join('');
+  $('#searchBody').querySelectorAll('[data-i]').forEach(x => x.onclick = () => { const r = res[+x.dataset.i]; go(r.bi, r.ci, r.n); if (scope === 'notes') setTimeout(() => openSheet(r.n), 400); });
+}
+
+// ---------- ajustes ----------
+function applySettings() {
+  const st = G().set || {};
+  document.documentElement.dataset.mode = st.theme || 'auto';
+  document.documentElement.style.setProperty('--fs', (st.fs || 19) + 'px');
+  document.querySelectorAll('#themeSeg button').forEach(x => x.classList.toggle('on', x.dataset.th === (st.theme || 'auto')));
+  $('#fsRange').value = st.fs || 19;
+}
+$('#btnSet').onclick = () => { applySettings(); openPanel('#pSet'); };
+$('#themeSeg').addEventListener('click', e => { const t = e.target.closest('button')?.dataset.th; if (!t) return; G().set.theme = t; touch('general'); applySettings(); });
+$('#fsRange').addEventListener('input', e => { G().set.fs = +e.target.value; applySettings(); clearTimeout(sT); sT = setTimeout(() => touch('general'), 600); });
+
+// respaldo
+$('#expBtn').onclick = async () => {
+  const data = JSON.stringify({ app: 'biblia-straubinger', v: 1, at: new Date().toISOString(), docs: S }, null, 1);
+  const fn = 'respaldo-biblia-' + todayStr() + '.json';
+  try { const f = new File([data], fn, { type: 'application/json' }); if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: 'Respaldo Biblia' }); $('#bkMsg').textContent = 'Respaldo listo: ' + fn; return; } const u = URL.createObjectURL(f); const el = document.createElement('a'); el.href = u; el.download = fn; document.body.appendChild(el); el.click(); el.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); $('#bkMsg').textContent = 'Respaldo descargado: ' + fn; }
+  catch { try { await navigator.clipboard.writeText(data); $('#bkMsg').textContent = 'No se pudo descargar; copié el respaldo al portapapeles. Pégalo en una nota o correo para guardarlo.'; } catch { $('#bkMsg').textContent = 'No se pudo exportar en este navegador.'; } }
+};
+$('#impIn').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try {
+    const j = JSON.parse(await f.text()); if (!j.docs || !j.docs.general) throw 0;
+    let nh = 0, nn = 0;
+    for (const [k, d] of Object.entries(j.docs)) {
+      if (k === 'general') { const g = G(); Object.assign(g.plan.done, d.plan && d.plan.done || {}); if (!g.plan.start && d.plan) g.plan.start = d.plan.start; if (d.pos && !g.pos) g.pos = d.pos; touch('general'); continue; }
+      if (!/^b_/.test(k) || typeof d !== 'object') continue;
+      const bd = (S[k] ||= { h: {}, n: {}, u: 0 });
+      for (const [kk, vv] of Object.entries(d.h || {})) if (typeof vv === 'string') { bd.h[kk] = vv; nh++; }
+      for (const [kk, vv] of Object.entries(d.n || {})) if (typeof vv === 'string') { if (bd.n[kk] && bd.n[kk] !== vv && !bd.n[kk].includes(vv)) bd.n[kk] += '\n\n' + vv; else bd.n[kk] = vv; nn++; }
+      touch(k);
+    }
+    $('#bkMsg').textContent = 'Importado: ' + nh + ' subrayados y ' + nn + ' notas.';
+    applySettings(); if (BIB) { renderChapter(topV); updateRibbon(); }
+  } catch { $('#bkMsg').textContent = 'Ese archivo no es un respaldo válido de esta app.'; }
+});
+
+// ---------- guardado local ----------
+function scheduleSync() {}
+$('#shareBtn').onclick = async () => {
+  const url = location.href.split('#')[0];
+  try { if (navigator.share) { await navigator.share({ title: 'Biblia Straubinger', text: 'App para leer la Biblia de Mons. Straubinger, con subrayados, notas y plan de un año:', url }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(url); $('#shareMsg').textContent = 'Enlace copiado: ' + url; } catch { $('#shareMsg').textContent = url; }
+};
+$('#syncDot').textContent = '';
+if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+document.addEventListener('visibilitychange', () => { if (document.hidden) { saveMyNote(); savePos(); } });
+}
+</script>
+</body>
+</html>
