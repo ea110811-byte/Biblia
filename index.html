@@ -96,7 +96,7 @@ main{max-width:680px;margin:0 auto;padding:22px max(20px,env(safe-area-inset-lef
 .v.hy{background:var(--y)}.v.hg{background:var(--g)}.v.hb{background:var(--b)}.v.hp{background:var(--p)}
 .v.sel{outline:2px solid var(--acc);outline-offset:1px}
 .v.flash{animation:fl 1.6s}@keyframes fl{0%,40%{background:var(--acc);color:var(--accInk)}}
-.nm{color:var(--acc);font:700 .7em Figtree,sans-serif;vertical-align:.5em;margin-left:.1em}
+.nm{padding:0 .3em 0 .15em;cursor:pointer;color:var(--acc);font:700 .7em Figtree,sans-serif;vertical-align:.5em;margin-left:.1em}
 .um{display:inline-block;width:.5em;height:.5em;border-radius:50%;background:var(--acc);margin-left:.25em;vertical-align:.25em}
 .done{margin:34px 0 0;display:flex;gap:10px;flex-wrap:wrap}
 .chip{display:inline-flex;align-items:center;gap:8px;padding:10px 14px;min-height:44px;border-radius:999px;border:1px solid var(--line);font-weight:600;font-size:15px}
@@ -225,8 +225,9 @@ body.multi main,body.playing main{padding-bottom:300px}
 .selbar,.pl{position:fixed;left:0;right:0;z-index:30;bottom:calc(58px + env(safe-area-inset-bottom));padding:0 10px}
 .sbin,.plin{max-width:680px;margin:0 auto;background:var(--bg);border:1px solid var(--line);border-radius:18px;box-shadow:0 8px 28px rgba(0,0,0,.22);padding:10px 14px 12px}
 .sbtop{display:flex;align-items:center;gap:8px}.sbtop b{flex:1;font-size:16px}.sbtop span{font-size:13px;color:var(--muted)}
-.selbar .sw{margin:6px 0 10px}
-.sbact{display:flex;flex-wrap:wrap;gap:8px}
+.selbar .sw{margin:4px 0 8px;gap:10px}.selbar .sw button{width:38px;height:38px}
+.sbact{display:flex;flex-wrap:nowrap;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -14px;padding:0 14px 2px}.sbact::-webkit-scrollbar{display:none}.sbact button{flex:none;padding:8px 12px;min-height:42px}
+.sbtop span{display:none}.sbtop .ib{width:40px;height:40px}.sbin{padding:6px 14px 10px}
 .plin{display:flex;align-items:center;gap:6px;padding:6px 8px}
 .plin .ib{border-radius:50%}
 .plin #plPlay{background:var(--acc);color:var(--accInk)}
@@ -237,9 +238,9 @@ body.multi main,body.playing main{padding-bottom:300px}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(140px + env(safe-area-inset-bottom));z-index:60;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;max-width:90vw;text-align:center}
 </style>
 <div class="selbar hide" id="selbar"><div class="sbin">
-  <div class="sbtop"><div style="flex:1"><b id="selCount">1 versículo</b><br><span>Toca más versículos para agregarlos</span></div><button class="ib" id="selClose" aria-label="Cancelar selección"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="sbtop"><div style="flex:1"><b id="selCount">1 versículo</b><br><span>Toca otros versículos para agregarlos</span></div><button class="ib" id="selClose" aria-label="Cancelar selección"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
   <div class="sw" id="selSw"><button class="cy" data-c="y" aria-label="Amarillo"></button><button class="cg" data-c="g" aria-label="Verde"></button><button class="cb" data-c="b" aria-label="Azul"></button><button class="cp" data-c="p" aria-label="Rosa"></button><button class="cx" data-c="" aria-label="Quitar subrayado"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
-  <div class="sbact"><button class="ghost" id="selCopy">Copiar</button><button class="ghost" id="selImg"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg>Imagen</button><button class="ghost" id="selSpk"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6"/></svg>Escuchar</button><button class="primary" id="selDone">Listo</button></div>
+  <div class="sbact"><button class="ghost" id="selNote"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg>Nota</button><button class="ghost" id="selCopy">Copiar</button><button class="ghost" id="selImg"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg>Imagen</button><button class="ghost" id="selSpk"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6"/></svg>Escuchar</button></div>
 </div></div>
 <div class="pl hide" id="player"><div class="plin">
   <button class="ib" id="plPlay" aria-label="Pausar"></button>
@@ -707,8 +708,10 @@ function savePos() {
 let selV = null;
 $('#reader').addEventListener('click', e => {
   const s = e.target.closest('.v'); if (!s) return;
-  if (multi) { toggleMulti(+s.dataset.n); return; }
-  openSheet(+s.dataset.n);
+  const n = +s.dataset.n;
+  if (e.target.closest('.nm')) { exitMulti(); openSheet(n); return; }
+  if (multi) { toggleMulti(n); return; }
+  enterMulti(n);
 });
 function openSheet(n) {
   const b = BIB.books[cur.b], c = b.chapters[cur.c], v = c.verses.find(x => x.n === n); if (!v) return;
@@ -937,11 +940,15 @@ function exitMulti(silent) { if (!multi) return; multi = null; document.body.cla
 function toggleMulti(n) { if (multi.has(n)) multi.delete(n); else multi.add(n); if (!multi.size) { exitMulti(); return; } paintMulti(); }
 function paintMulti() {
   document.querySelectorAll('.v').forEach(x => x.classList.toggle('msel', multi.has(+x.dataset.n)));
+  const one = multi.size === 1, sn = one ? [...multi][0] : null;
+  const hasN = one && BIB.books[cur.b].chapters[cur.c].notes.some(x => x.v === sn);
+  $('#selNote').classList.toggle('hide', !one);
+  $('#selNote').lastChild.textContent = hasN ? 'Notas ∗' : 'Nota';
   $('#selCount').textContent = multi.size + (multi.size === 1 ? ' versículo' : ' versículos') + ' · ' + rangeLabel(multi);
 }
 $('#multiBtn').onclick = () => { const n = selV; enterMulti(n); };
 $('#selClose').onclick = () => exitMulti();
-$('#selDone').onclick = () => exitMulti();
+$('#selNote').onclick = () => { const n = [...multi][0]; exitMulti(); openSheet(n); };
 $('#selSw').addEventListener('click', e => {
   const btn = e.target.closest('button'); if (!btn || !multi) return;
   const b = BIB.books[cur.b], c = b.chapters[cur.c], bd = bookDoc(b.id), col = btn.dataset.c;
