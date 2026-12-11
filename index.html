@@ -49,6 +49,7 @@ header{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px s
 <header>
   <div class="hrow">
     <button class="where" id="whereBtn" aria-label="Elegir libro y capítulo"><span id="whereTxt">Biblia</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m6 9 6 6 6-6"/></svg></button>
+    <button class="ib hide" id="btnPlayTop" aria-label="Escuchar desde aquí"><svg viewBox="0 0 24 24" style="fill:var(--acc);stroke:none"><path d="M7 4.5v15l13-7.5z"/></svg></button>
     <button class="ib" id="btnPlan" aria-label="Plan de lectura"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M8 2v4M16 2v4M3 10h18M8 15l2.5 2.5L16 13"/></svg></button>
     <button class="ib" id="btnMine" aria-label="Mis notas y subrayados"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></svg></button>
     <button class="ib" id="btnSearch" aria-label="Buscar"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></button>
@@ -154,7 +155,7 @@ mark{background:var(--y);color:inherit;border-radius:3px}
 
 <div class="panel hide" id="pMine"><div class="pin">
   <div class="ph"><h2>Lo mío</h2><button class="ib" data-close aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
-  <div class="seg" id="mineSeg"><button data-m="n" class="on">Mis notas</button><button data-m="h">Subrayados</button></div>
+  <div class="seg" id="mineSeg"><button data-m="n" class="on">Mis notas</button><button data-m="h">Subrayados</button><button data-m="c">Capítulos</button></div>
   <div id="mineBody"></div>
 </div></div>
 
@@ -162,6 +163,8 @@ mark{background:var(--y);color:inherit;border-radius:3px}
   <div class="ph"><h2>Buscar</h2><button class="ib" data-close aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
   <input type="search" id="q" placeholder="Palabra o frase, p. ej. «buen pastor»" enterkeyhint="search">
   <div class="seg" id="scopeSeg" style="margin-top:10px"><button data-s="all" class="on">Todo</button><button data-s="at">AT</button><button data-s="nt">NT</button><button data-s="notes">Notas</button></div>
+  <select id="bookSel" aria-label="Filtrar por libro"><option value="">Todos los libros</option></select>
+  <p class="fine" style="margin:8px 2px 0">Tip: escribe una cita como «Jn 3:16» o «Sal 23». Usa comillas para una frase exacta: «"buen pastor"».</p>
   <div id="searchBody"></div>
 </div></div>
 
@@ -181,6 +184,8 @@ input[type=range]{flex:1;accent-color:var(--acc);min-height:44px}
   <div class="ph"><h2>Ajustes</h2><button class="ib" data-close aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
   <h3>Tema</h3>
   <div class="seg" id="themeSeg"><button data-th="auto">Automático</button><button data-th="light">Claro</button><button data-th="dark">Oscuro</button><button data-th="sepia">Sepia</button></div>
+  <h3>Lectura</h3>
+  <label class="swrow"><span>Un versículo por renglón<br><small class="fine">Cada versículo empieza en línea nueva, con el número grande</small></span><input type="checkbox" class="tg" id="vplTg"></label>
   <h3>Tamaño de letra</h3>
   <div class="line"><span style="font-size:14px">A</span><input type="range" id="fsRange" min="15" max="28" step="1"><span style="font-size:24px">A</span></div>
   <h3>Compartir la app</h3>
@@ -221,7 +226,8 @@ textarea{min-height:90px;resize:vertical;line-height:1.5}
 .sact svg,.sbact svg,.pl svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .v.msel{background:color-mix(in srgb,var(--acc) 14%,transparent);outline:1.5px dashed var(--acc);outline-offset:1px}
 .v.spk{background:color-mix(in srgb,var(--acc) 18%,transparent);box-shadow:inset 0 -2px 0 var(--acc)}
-body.multi main,body.playing main{padding-bottom:300px}
+body.multi main,body.playing main{padding-bottom:300px}body.multi.playing main{padding-bottom:400px}
+body.playing .selbar{bottom:calc(128px + env(safe-area-inset-bottom))}body.playing .toast{bottom:calc(330px + env(safe-area-inset-bottom))}
 .selbar,.pl{position:fixed;left:0;right:0;z-index:30;bottom:calc(58px + env(safe-area-inset-bottom));padding:0 10px}
 .sbin,.plin{max-width:680px;margin:0 auto;background:var(--bg);border:1px solid var(--line);border-radius:18px;box-shadow:0 8px 28px rgba(0,0,0,.22);padding:10px 14px 12px}
 .sbtop{display:flex;align-items:center;gap:8px}.sbtop b{flex:1;font-size:16px}.sbtop span{font-size:13px;color:var(--muted)}
@@ -235,12 +241,31 @@ body.multi main,body.playing main{padding-bottom:300px}
 #plRate{min-width:52px;min-height:44px;font-weight:700;font-size:14px;border:1px solid var(--line);border-radius:999px}
 .listen{display:inline-flex;align-items:center;gap:8px;margin:-6px 0 18px;padding:8px 14px;min-height:44px;border:1px solid var(--line);border-radius:999px;font-weight:600;font-size:15px}
 .listen svg{width:18px;height:18px;fill:var(--acc)}
+.chrow{display:flex;flex-wrap:wrap;gap:8px;margin:-6px 0 18px}.chrow .listen{margin:0}
+.listen.on{background:var(--acc);border-color:var(--acc);color:var(--accInk)}.listen.on svg{fill:var(--accInk)}
+.listen .bm{fill:none;stroke:var(--acc);stroke-width:2}.listen.on .bm{fill:var(--accInk);stroke:var(--accInk)}
+.txt.vpl .v{display:block;margin:0 0 .55em;padding:2px 4px;margin-left:-4px}
+.txt.vpl .v sup{font:700 1.15em/1 Literata,serif;color:var(--acc);vertical-align:baseline;margin-right:.3em}
+.txt.vpl p{margin:0}
+.swrow{display:flex;align-items:center;gap:12px;min-height:48px;cursor:pointer}.swrow span{flex:1}
+.tg{appearance:none;-webkit-appearance:none;width:50px;height:30px;border-radius:30px;background:var(--line);position:relative;cursor:pointer;flex:none;margin:0}
+.tg::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:left .15s}
+.tg:checked{background:var(--acc)}.tg:checked::after{left:23px}
+.menu{position:fixed;left:0;right:0;bottom:0;z-index:61;background:var(--bg);border-radius:20px 20px 0 0;padding:14px max(18px,env(safe-area-inset-right)) calc(18px + env(safe-area-inset-bottom));box-shadow:0 -8px 30px rgba(0,0,0,.2);animation:up .2s ease-out}
+.menu .min{max-width:520px;margin:0 auto;display:grid;gap:10px}
+.menu b{font:600 18px Literata,serif;margin-bottom:4px}
+.menu .opt{display:flex;align-items:center;gap:12px;padding:14px;border:1px solid var(--line);border-radius:14px;font-size:16px;font-weight:600;text-align:left;min-height:56px}
+.menu .opt svg{width:24px;height:24px;stroke:var(--acc);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.menu .opt small{display:block;font-weight:400;color:var(--muted);font-size:13px}
+.mscrim{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.3)}
+#goRef{display:flex;align-items:center;gap:10px;width:100%;margin:10px 0 4px;padding:12px 14px;border-radius:12px;background:var(--acc);color:var(--accInk);font-weight:600;font-size:16px;text-align:left;min-height:48px}
+select{width:100%;font:16px Figtree,sans-serif;color:var(--ink);background:var(--paper2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-height:46px}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(140px + env(safe-area-inset-bottom));z-index:60;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;max-width:90vw;text-align:center}
 </style>
 <div class="selbar hide" id="selbar"><div class="sbin">
   <div class="sbtop"><div style="flex:1"><b id="selCount">1 versículo</b><br><span>Toca otros versículos para agregarlos</span></div><button class="ib" id="selClose" aria-label="Cancelar selección"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
   <div class="sw" id="selSw"><button class="cy" data-c="y" aria-label="Amarillo"></button><button class="cg" data-c="g" aria-label="Verde"></button><button class="cb" data-c="b" aria-label="Azul"></button><button class="cp" data-c="p" aria-label="Rosa"></button><button class="cx" data-c="" aria-label="Quitar subrayado"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
-  <div class="sbact"><button class="ghost" id="selNote"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg>Nota</button><button class="ghost" id="selCopy">Copiar</button><button class="ghost" id="selImg"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg>Imagen</button><button class="ghost" id="selSpk"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6"/></svg>Escuchar</button></div>
+  <div class="sbact"><button class="ghost" id="selNote"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg>Nota</button><button class="ghost" id="selCopy">Copiar</button><button class="ghost" id="selShare"><svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.2 10.8 7.6-4.4M8.2 13.2l7.6 4.4"/></svg>Compartir</button><button class="ghost" id="selSpk"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6"/></svg>Escuchar</button></div>
 </div></div>
 <div class="pl hide" id="player"><div class="plin">
   <button class="ib" id="plPlay" aria-label="Pausar"></button>
@@ -248,13 +273,20 @@ body.multi main,body.playing main{padding-bottom:300px}
   <button id="plRate" aria-label="Velocidad">1×</button>
   <button class="ib" id="plStop" aria-label="Detener"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg></button>
 </div></div>
+<div class="mscrim hide" id="shScrim"></div>
+<div class="menu hide" id="shMenu" role="dialog" aria-label="Compartir"><div class="min">
+  <b id="shRef">Compartir</b>
+  <button class="opt" id="shImg"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg><span>Como imagen<small>Tarjeta con el versículo, ideal para WhatsApp o estados</small></span></button>
+  <button class="opt" id="shTxt"><svg viewBox="0 0 24 24"><path d="M5 6h14M5 11h14M5 16h9"/></svg><span>Como texto<small>El versículo con su cita, para pegar en un mensaje</small></span></button>
+  <button class="ghost" id="shCancel">Cancelar</button>
+</div></div>
 <div class="toast hide" id="toast"></div>
 <div class="scrim hide" id="scrim"></div>
 <div class="sheet hide" id="sheet" role="dialog" aria-label="Versículo"><div class="sin">
   <div class="grab"></div>
   <div class="sref"><b id="sRef"></b><button class="ghost" id="copyBtn">Copiar</button><button class="primary" id="sDone">Listo</button></div>
   <div class="sq" id="sQ"></div>
-  <div class="sact"><button class="ghost" id="multiBtn"><svg viewBox="0 0 24 24"><path d="M4 6h11M4 12h11M4 18h7M17 16l2 2 4-4"/></svg>Seleccionar varios</button><button class="ghost" id="imgBtn"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg>Imagen</button><button class="ghost" id="spkBtn"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/></svg>Escuchar desde aquí</button></div>
+  <div class="sact"><button class="ghost" id="multiBtn"><svg viewBox="0 0 24 24"><path d="M4 6h11M4 12h11M4 18h7M17 16l2 2 4-4"/></svg>Seleccionar varios</button><button class="ghost" id="imgBtn"><svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.2 10.8 7.6-4.4M8.2 13.2l7.6 4.4"/></svg>Compartir</button><button class="ghost" id="spkBtn"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/></svg>Escuchar desde aquí</button></div>
   <div class="sw" id="sw"><button class="cy" data-c="y" aria-label="Amarillo"></button><button class="cg" data-c="g" aria-label="Verde"></button><button class="cb" data-c="b" aria-label="Azul"></button><button class="cp" data-c="p" aria-label="Rosa"></button><button class="cx" data-c="" aria-label="Quitar subrayado"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
   <div class="lbl">Mi nota</div>
   <textarea id="myNote" placeholder="Escribe lo que este versículo te dice…"></textarea>
@@ -656,9 +688,10 @@ function renderChapter(scrollV) {
   const notesBy = {};
   for (const n of c.notes) (notesBy[n.v] ||= []).push(n);
   let h = '<div class="chT">' + esc(b.name) + '</div><div class="chSub">' + (b.id === 'sal' ? 'Salmo ' : 'Capítulo ') + esc(c.label) + ' · ' + c.verses.length + ' versículos</div>';
-  h += '<button class="listen" id="listenBtn"><svg viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z"/></svg>Escuchar capítulo</button>';
+  const mk = (G().marks || {})[b.id + '.' + c.label];
+  h += '<div class="chrow" id="chrow"><button class="listen" id="listenBtn"><svg viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z"/></svg>Escuchar capítulo</button><button class="listen' + (mk ? ' on' : '') + '" id="markBtn" aria-pressed="' + (mk ? 'true' : 'false') + '"><svg viewBox="0 0 24 24"><path class="bm" d="M6 3h12v18l-6-4-6 4z"/></svg>' + (mk ? 'Capítulo marcado' : 'Marcar capítulo') + '</button></div>';
   if (cur.c === 0 && b.intro && b.intro.length) h += '<button class="introBtn" id="introOpen"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/></svg>Introducción de Mons. Straubinger a este libro</button>';
-  h += '<div class="txt" id="txt"><p>';
+  h += '<div class="txt' + (G().set.vpl ? ' vpl' : '') + '" id="txt"><p>';
   for (const v of c.verses) {
     if (v.h) { const sc = v.h === v.h.toUpperCase() && /[A-ZÁÉÍÓÚ]{3}/.test(v.h); h += '</p><h3' + (sc ? ' class="sc"' : '') + '>' + esc(sc ? v.h.toLowerCase().replace(/^./, m => m.toUpperCase()) : v.h) + '</h3><p>'; }
     const k = key(c.label, v.n), col = bd.h[k];
@@ -673,6 +706,8 @@ function renderChapter(scrollV) {
   $('#reader').innerHTML = h;
   const io = $('#introOpen'); if (io) io.onclick = () => openIntro(b.name, b.intro);
   $('#listenBtn').onclick = () => speakFrom(c.verses[0] && c.verses[0].n);
+  $('#markBtn').onclick = () => { const g = G(); g.marks ||= {}; const k = b.id + '.' + c.label; if (g.marks[k]) delete g.marks[k]; else g.marks[k] = Date.now(); touch('general'); const on = !!g.marks[k]; const mb = $('#markBtn'); mb.classList.toggle('on', on); mb.setAttribute('aria-pressed', on); mb.lastChild.textContent = on ? 'Capítulo marcado' : 'Marcar capítulo'; toast(on ? 'Capítulo guardado en «Lo mío»' : 'Marcador quitado'); };
+  watchChrow();
   if (!SP.keep) stopSpeech();
   exitMulti(true);
   const dc = $('#dayChip'); if (dc) dc.onclick = () => { const p = G().plan; if (p.done[day]) delete p.done[day]; else p.done[day] = true; touch('general'); renderChapter(); updateRibbon(); };
@@ -844,6 +879,15 @@ $('#btnMine').onclick = () => { if (!BIB) return; renderMine(); openPanel('#pMin
 $('#mineSeg').addEventListener('click', e => { const m = e.target.closest('button')?.dataset.m; if (!m) return; mineM = m; renderMine(); });
 function renderMine() {
   document.querySelectorAll('#mineSeg button').forEach(x => x.classList.toggle('on', x.dataset.m === mineM));
+  if (mineM === 'c') {
+    const marks = G().marks || {}, list = [];
+    for (const k of Object.keys(marks)) { const i = k.lastIndexOf('.'), id = k.slice(0, i), cl = k.slice(i + 1); const bi = BIB.books.findIndex(b => b.id === id); if (bi < 0) continue; const ci = BIB.books[bi].chapters.findIndex(c => c.label === cl); if (ci < 0) continue; const c = BIB.books[bi].chapters[ci]; list.push({ bi, ci, ord: bi * 1000 + ci, ref: BIB.books[bi].name.replace(/ \(.*\)/, '') + ' ' + cl, h: (c.verses.find(v => v.h) || {}).h || '', t: c.verses[0] ? c.verses[0].t : '' }); }
+    list.sort((a, b) => a.ord - b.ord);
+    if (!list.length) { $('#mineBody').innerHTML = '<div class="empty">Aún no marcas capítulos. Arriba de cada capítulo toca «Marcar capítulo».</div>'; return; }
+    $('#mineBody').innerHTML = '<div class="fine" style="margin-bottom:6px">' + list.length + ' capítulo' + (list.length > 1 ? 's' : '') + '</div>' + list.map((o, i) => '<button class="row" data-i="' + i + '"><div class="ref">' + esc(o.ref) + '</div>' + (o.h ? '<div style="font-weight:600;margin-bottom:2px">' + esc(o.h) + '</div>' : '') + '<div class="q" style="color:var(--muted);font-size:14.5px">' + esc(o.t.slice(0, 120)) + (o.t.length > 120 ? '…' : '') + '</div></button>').join('');
+    $('#mineBody').querySelectorAll('[data-i]').forEach(x => x.onclick = () => { const o = list[+x.dataset.i]; go(o.bi, o.ci); });
+    return;
+  }
   const out = [];
   BIB.books.forEach((b, bi) => {
     const bd = S['b_' + b.id]; if (!bd) return;
@@ -863,25 +907,63 @@ function renderMine() {
 
 // ---------- búsqueda ----------
 let scope = 'all', searchIdx = null, sT = null;
-$('#btnSearch').onclick = () => { if (!BIB) return; openPanel('#pSearch'); setTimeout(() => $('#q').focus(), 50); };
+$('#btnSearch').onclick = () => { if (!BIB) return; fillBookSel(); openPanel('#pSearch'); setTimeout(() => $('#q').focus(), 50); };
 $('#scopeSeg').addEventListener('click', e => { const s = e.target.closest('button')?.dataset.s; if (!s) return; scope = s; document.querySelectorAll('#scopeSeg button').forEach(x => x.classList.toggle('on', x.dataset.s === s)); doSearch(); });
 $('#q').addEventListener('input', () => { clearTimeout(sT); sT = setTimeout(doSearch, 300); });
+function bookKeys() {
+  if (bookKeys.k) return bookKeys.k;
+  const strip = s => norm(s).replace(/[^a-z0-9]/g, '');
+  bookKeys.k = BIB.books.map((b, i) => { const extra = { sal: ['salmo', 'salmos', 'sl', 'ps'], cant: ['cantar', 'cantares', 'ct'], eclo: ['sirac', 'si'], hch: ['hechos', 'he'], ap: ['apoc', 'apocalipsis'], flp: ['fil', 'filipenses'], flm: ['filem'], sant: ['stgo', 'st', 'santiago'], jn: ['jn', 'juan'], mt: ['mt', 'mateo'], mc: ['mc', 'mr', 'marcos'], lc: ['lc', 'lucas'] }[b.id] || []; return { i, abbr: strip(b.abbr), name: strip(b.name.replace(/ \(.*\)/, '')), extra: extra.map(strip) }; });
+  return bookKeys.k;
+}
+function parseRef(raw) {
+  const m = norm(raw).trim().match(/^((?:[123]|i{1,3})\s*)?([a-zñ]+)\.?\s*(\d+[ab]?)?(?:\s*[:.,]\s*(\d+))?$/);
+  if (!m) return null;
+  let num = (m[1] || '').trim(); num = { i: '1', ii: '2', iii: '3' }[num] || num;
+  const tok = num + m[2];
+  if (tok.length < 2) return null;
+  const keys = bookKeys();
+  let k = keys.find(x => x.abbr === tok || x.extra.includes(tok)) || keys.find(x => tok.length >= 3 && x.name.startsWith(tok));
+  if (!k) return null;
+  if (!m[3] && tok.length < 4 && !k.extra.includes(tok) && k.abbr !== tok) return null;
+  const b = BIB.books[k.i]; let ci = 0;
+  if (m[3]) { ci = b.chapters.findIndex(c => c.label === m[3]); if (ci < 0) ci = b.chapters.findIndex(c => c.label.replace(/[ab]$/, '') === m[3]); if (ci < 0) return null; }
+  const v = m[4] ? +m[4] : null;
+  return { bi: k.i, ci, v, label: b.name.replace(/ \(.*\)/, '') + ' ' + b.chapters[ci].label + (v ? ':' + v : '') };
+}
 function doSearch() {
-  const q = norm($('#q').value.trim());
-  if (q.length < 3) { $('#searchBody').innerHTML = '<div class="empty">Escribe al menos 3 letras.</div>'; return; }
+  const raw = $('#q').value.trim();
+  const ref = raw ? parseRef(raw) : null;
+  const goBtn = ref ? '<button id="goRef"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M13 6l6 6-6 6"/></svg>Ir a ' + esc(ref.label) + '</button>' : '';
+  // frases entre comillas + palabras sueltas
+  const phrases = [], qq = raw.replace(/["“”«»]([^"“”«»]+)["“”«»]/g, (_, p) => { phrases.push(norm(p.trim())); return ' '; });
+  const words = norm(qq).split(/\s+/).filter(w => w.length > 1);
+  const terms = [...phrases, ...words].filter(Boolean);
+  const totalLen = terms.join('').length;
+  if (totalLen < 3) { $('#searchBody').innerHTML = goBtn + (ref ? '' : '<div class="empty">Escribe al menos 3 letras, o una cita como «Jn 3:16».</div>'); bindGo(ref); return; }
+  const bsel = $('#bookSel').value;
   const res = []; let total = 0;
   BIB.books.forEach((b, bi) => {
-    if ((scope === 'at' && bi >= NT_START) || (scope === 'nt' && bi < NT_START)) return;
+    if (bsel !== '') { if (bi !== +bsel) return; }
+    else if ((scope === 'at' && bi >= NT_START) || (scope === 'nt' && bi < NT_START)) return;
     b.chapters.forEach((c, ci) => {
       const list = scope === 'notes' ? c.notes.map(n => ({ n: n.v, t: n.t })) : c.verses;
-      for (const v of list) { if (norm(v.t).includes(q)) { total++; if (res.length < 200) res.push({ bi, ci, n: v.n, t: v.t }); } }
+      for (const v of list) { const nt = norm(v.t); if (terms.every(t => nt.includes(t))) { total++; if (res.length < 200) res.push({ bi, ci, n: v.n, t: v.t }); } }
     });
   });
-  const hl = t => { const nt = norm(t); let out = '', i = 0, j; while ((j = nt.indexOf(q, i)) > -1) { out += esc(t.slice(i, j)) + '<mark>' + esc(t.slice(j, j + q.length)) + '</mark>'; i = j + q.length; } return out + esc(t.slice(i)); };
-  const clip = t => { if (scope !== 'notes' || t.length < 260) return t; const j = norm(t).indexOf(q); const a = Math.max(0, j - 100); return (a ? '…' : '') + t.slice(a, a + 260) + '…'; };
-  $('#searchBody').innerHTML = '<div class="fine" style="margin:8px 0">' + (total ? total + ' resultado' + (total > 1 ? 's' : '') + (total > 200 ? ' · se muestran los primeros 200' : '') : 'Sin resultados') + '</div>' + res.map((r, i) => '<button class="row" data-i="' + i + '"><div class="ref">' + esc(shortRef(r.bi, r.ci)) + ':' + r.n + (scope === 'notes' ? ' · nota' : '') + '</div><div class="q">' + hl(clip(r.t)) + '</div></button>').join('');
+  const hl = t => {
+    const nt = norm(t), marks = new Array(t.length).fill(false);
+    for (const q of terms) { let i = 0, j; while ((j = nt.indexOf(q, i)) > -1) { for (let x = j; x < j + q.length; x++) marks[x] = true; i = j + q.length; } }
+    let out = '', on = false; for (let x = 0; x < t.length; x++) { if (marks[x] !== on) { out += on ? '</mark>' : '<mark>'; on = marks[x]; } out += esc(t[x]); } return out + (on ? '</mark>' : '');
+  };
+  const clip = t => { if (scope !== 'notes' || t.length < 260) return t; const j = Math.max(0, norm(t).indexOf(terms[0])); const a = Math.max(0, j - 100); return (a ? '…' : '') + t.slice(a, a + 260) + '…'; };
+  $('#searchBody').innerHTML = goBtn + (total || !ref ? '<div class="fine" style="margin:8px 0">' + (total ? total + ' resultado' + (total > 1 ? 's' : '') + (total > 200 ? ' · se muestran los primeros 200' : '') : 'Sin resultados') + '</div>' : '') + res.map((r, i) => '<button class="row" data-i="' + i + '"><div class="ref">' + esc(shortRef(r.bi, r.ci)) + ':' + r.n + (scope === 'notes' ? ' · nota' : '') + '</div><div class="q">' + hl(clip(r.t)) + '</div></button>').join('');
+  bindGo(ref);
   $('#searchBody').querySelectorAll('[data-i]').forEach(x => x.onclick = () => { const r = res[+x.dataset.i]; go(r.bi, r.ci, r.n); if (scope === 'notes') setTimeout(() => openSheet(r.n), 400); });
 }
+function bindGo(ref) { const g = $('#goRef'); if (g && ref) g.onclick = () => go(ref.bi, ref.ci, ref.v); }
+$('#bookSel').addEventListener('change', doSearch);
+function fillBookSel() { const s = $('#bookSel'); if (s.options.length > 1 || !BIB) return; s.insertAdjacentHTML('beforeend', BIB.books.map((b, i) => '<option value="' + i + '">' + esc(b.name) + '</option>').join('')); }
 
 // ---------- ajustes ----------
 function applySettings() {
@@ -891,8 +973,10 @@ function applySettings() {
   document.documentElement.style.setProperty('--fs', (st.fs || 19) + 'px');
   document.querySelectorAll('#themeSeg button').forEach(x => x.classList.toggle('on', x.dataset.th === (st.theme || 'auto')));
   $('#fsRange').value = st.fs || 19;
+  $('#vplTg').checked = !!st.vpl;
 }
 $('#btnSet').onclick = () => { applySettings(); openPanel('#pSet'); };
+$('#vplTg').addEventListener('change', e => { G().set.vpl = e.target.checked; touch('general'); const t = $('#txt'); if (t) t.classList.toggle('vpl', e.target.checked); });
 $('#themeSeg').addEventListener('click', e => { const t = e.target.closest('button')?.dataset.th; if (!t) return; G().set.theme = t; touch('general'); applySettings(); });
 $('#fsRange').addEventListener('input', e => { G().set.fs = +e.target.value; applySettings(); clearTimeout(sT); sT = setTimeout(() => touch('general'), 600); });
 
@@ -962,11 +1046,32 @@ $('#selCopy').onclick = async () => {
   const p = passage(multi), txt = p.text + ' (' + p.ref + ', trad. Straubinger)';
   try { await navigator.clipboard.writeText(txt); toast('Pasaje copiado'); } catch { toast('No se pudo copiar'); }
 };
-$('#selImg').onclick = () => { const p = passage(multi); shareImage(p.text, p.ref); };
-$('#selSpk').onclick = () => { const ns = [...multi].sort((a, b) => a - b); exitMulti(); speakList(ns); };
+let shareP = null;
+function openShare(ns) { shareP = passage(ns); $('#shRef').textContent = 'Compartir ' + shareP.ref; $('#shScrim').classList.remove('hide'); $('#shMenu').classList.remove('hide'); }
+function closeShare() { $('#shScrim').classList.add('hide'); $('#shMenu').classList.add('hide'); }
+$('#selShare').onclick = () => openShare([...multi]);
+$('#shScrim').onclick = closeShare; $('#shCancel').onclick = closeShare;
+$('#shImg').onclick = () => { closeShare(); if (shareP) shareImage(shareP.text, shareP.ref); };
+$('#shTxt').onclick = async () => {
+  closeShare(); if (!shareP) return;
+  const txt = shareP.text + '\n— ' + shareP.ref + ' (trad. Mons. Straubinger)';
+  try { if (navigator.share) { await navigator.share({ text: txt }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(txt); toast('Texto copiado; pégalo donde quieras'); } catch { toast('No se pudo compartir'); }
+};
+$('#selSpk').onclick = () => { const ns = [...multi].sort((a, b) => a - b); exitMulti(); if (ns.length === 1) speakFrom(ns[0]); else speakList(ns); };
+
+// ---------- botón ▶ fijo arriba ----------
+let chObs = null;
+function watchChrow() {
+  if (chObs) chObs.disconnect();
+  const el = $('#chrow'); if (!el) return;
+  chObs = new IntersectionObserver(es => { for (const e of es) $('#btnPlayTop').classList.toggle('hide', e.isIntersecting || SP.on); }, { rootMargin: '-70px 0px 0px 0px' });
+  chObs.observe(el);
+}
+$('#btnPlayTop').onclick = () => { const c = BIB.books[cur.b].chapters[cur.c]; speakFrom(topV || (c.verses[0] && c.verses[0].n)); $('#btnPlayTop').classList.add('hide'); };
 
 // ---------- compartir como imagen ----------
-$('#imgBtn').onclick = () => { const p = passage([selV]); shareImage(p.text, p.ref); };
+$('#imgBtn').onclick = () => { const n = selV; closeSheet(); openShare([n]); };
 async function shareImage(text, ref) {
   toast('Creando imagen…');
   try { await Promise.all([document.fonts.load('400 48px Literata'), document.fonts.load('italic 400 48px Literata'), document.fonts.load('600 40px Figtree')]); } catch {}
@@ -1012,7 +1117,7 @@ async function startSpeech(ns) {
   if (!('speechSynthesis' in window)) { toast('Tu navegador no permite lectura en voz alta'); return; }
   closeSheet(); speechSynthesis.cancel();
   SP.list = ns; SP.idx = 0; SP.on = true;
-  document.body.classList.add('playing'); $('#player').classList.remove('hide');
+  document.body.classList.add('playing'); $('#player').classList.remove('hide'); $('#btnPlayTop').classList.add('hide');
   $('#plRate').textContent = (G().set.rate || 1).toString().replace('.', ',') + '×';
   try { if ('wakeLock' in navigator && !SP.lock) { SP.lock = await navigator.wakeLock.request('screen'); SP.lock.addEventListener('release', () => SP.lock = null); } } catch {}
   speakNext();
@@ -1042,6 +1147,7 @@ function stopSpeech() {
   if (!SP.on && $('#player').classList.contains('hide')) return;
   SP.on = false; SP.cur = null; try { speechSynthesis.cancel(); } catch {}
   document.body.classList.remove('playing'); $('#player').classList.add('hide');
+  const cr = $('#chrow'); if (cr) { const r = cr.getBoundingClientRect(); $('#btnPlayTop').classList.toggle('hide', r.bottom > 70); }
   document.querySelectorAll('.v.spk').forEach(x => x.classList.remove('spk'));
   if (SP.lock) { SP.lock.release().catch(() => {}); SP.lock = null; }
 }
