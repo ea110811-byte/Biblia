@@ -186,6 +186,7 @@ input[type=range]{flex:1;accent-color:var(--acc);min-height:44px}
   <div class="seg" id="themeSeg"><button data-th="auto">Automático</button><button data-th="light">Claro</button><button data-th="dark">Oscuro</button><button data-th="sepia">Sepia</button></div>
   <h3>Lectura</h3>
   <label class="swrow"><span>Un versículo por renglón<br><small class="fine">Cada versículo empieza en línea nueva, con el número grande</small></span><input type="checkbox" class="tg" id="vplTg"></label>
+  <label class="swrow"><span>Ocultar barras al leer<br><small class="fine">Al bajar se esconden las barras; al subir un poco, vuelven</small></span><input type="checkbox" class="tg" id="hideTg"></label>
   <h3>Tamaño de letra</h3>
   <div class="line"><span style="font-size:14px">A</span><input type="range" id="fsRange" min="15" max="28" step="1"><span style="font-size:24px">A</span></div>
   <h3>Compartir la app</h3>
@@ -198,6 +199,7 @@ input[type=range]{flex:1;accent-color:var(--acc);min-height:44px}
   <p class="fine" id="bkMsg"></p>
   <h3>Texto de la Biblia</h3>
   <p class="fine" id="bibInfo"></p>
+  <p class="fine" id="persistInfo"></p>
   <div class="line"><label class="ghost" style="display:inline-flex;align-items:center;cursor:pointer">Volver a cargar el PDF<input type="file" id="pdfIn2" accept="application/pdf,.pdf" hidden></label></div>
   <p class="fine" style="margin-top:26px">Esta edición digital está «en corrección»: algunos versículos pueden faltar o venir con el número cambiado, tal como aparecen en el PDF.</p>
 </div></div>
@@ -260,6 +262,24 @@ body.playing .selbar{bottom:calc(128px + env(safe-area-inset-bottom))}body.playi
 .mscrim{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.3)}
 #goRef{display:flex;align-items:center;gap:10px;width:100%;margin:10px 0 4px;padding:12px 14px;border-radius:12px;background:var(--acc);color:var(--accInk);font-weight:600;font-size:16px;text-align:left;min-height:48px}
 select{width:100%;font:16px Figtree,sans-serif;color:var(--ink);background:var(--paper2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-height:46px}
+input:focus-visible,select:focus-visible,textarea:focus-visible{outline:none;box-shadow:0 0 0 2px var(--acc) inset}
+#q{margin-top:4px}
+.done{flex-direction:column;align-items:flex-start;gap:8px}
+.done .fine{margin:0}
+.today{display:flex;align-items:center;gap:12px;background:var(--paper2);border-radius:14px;padding:12px 12px 12px 14px;margin:0 0 18px}
+.today div{flex:1}.today b{display:block;font-size:15px}.today span{font-size:13.5px;color:var(--muted)}
+.today .x{width:36px;height:36px;display:grid;place-items:center;color:var(--muted);flex:none}
+.today.warn{border:1px solid var(--acc)}
+#todayBan{position:fixed;left:10px;right:10px;max-width:680px;margin:0 auto;bottom:calc(68px + env(safe-area-inset-bottom));z-index:31;background:var(--bg);border:1px solid var(--line);box-shadow:0 8px 28px rgba(0,0,0,.22)}
+body.hidebars #todayBan{bottom:calc(12px + env(safe-area-inset-bottom))}
+a.xref{color:var(--acc);text-decoration:underline;text-underline-offset:2px;font-weight:600;cursor:pointer}
+#backPill{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(72px + env(safe-area-inset-bottom));z-index:31;display:flex;align-items:center;gap:6px;background:var(--ink);color:var(--bg);border-radius:999px;padding:4px 6px 4px 14px;font-weight:600;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.25);white-space:nowrap}
+#backPill button{color:inherit;min-height:40px;padding:0 6px;font-weight:600}
+body.multi #backPill,body.playing #backPill{bottom:calc(250px + env(safe-area-inset-bottom))}
+#plTimer{min-width:52px;min-height:44px;font-weight:700;font-size:13px;border:1px solid var(--line);border-radius:999px}
+header,.foot{transition:transform .25s ease}
+body.hidebars header{transform:translateY(-110%)}
+body.hidebars .foot{transform:translateY(110%)}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(140px + env(safe-area-inset-bottom));z-index:60;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;max-width:90vw;text-align:center}
 </style>
 <div class="selbar hide" id="selbar"><div class="sbin">
@@ -271,6 +291,7 @@ select{width:100%;font:16px Figtree,sans-serif;color:var(--ink);background:var(-
   <button class="ib" id="plPlay" aria-label="Pausar"></button>
   <span id="plRef">Escuchando…</span>
   <button id="plRate" aria-label="Velocidad">1×</button>
+  <button id="plTimer" aria-label="Temporizador para apagar">⏾</button>
   <button class="ib" id="plStop" aria-label="Detener"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg></button>
 </div></div>
 <div class="mscrim hide" id="shScrim"></div>
@@ -280,6 +301,7 @@ select{width:100%;font:16px Figtree,sans-serif;color:var(--ink);background:var(-
   <button class="opt" id="shTxt"><svg viewBox="0 0 24 24"><path d="M5 6h14M5 11h14M5 16h9"/></svg><span>Como texto<small>El versículo con su cita, para pegar en un mensaje</small></span></button>
   <button class="ghost" id="shCancel">Cancelar</button>
 </div></div>
+<div id="backPill" class="hide"><button id="backGo">‹ <span id="backTxt">Volver</span></button><button id="backX" aria-label="Cerrar">✕</button></div>
 <div class="toast hide" id="toast"></div>
 <div class="scrim hide" id="scrim"></div>
 <div class="sheet hide" id="sheet" role="dialog" aria-label="Versículo"><div class="sin">
@@ -674,8 +696,12 @@ function startReader() {
   $('#welcome').classList.add('hide'); $('#reader').classList.remove('hide'); $('#foot').classList.remove('hide');
   const p = G().pos;
   if (p && BIB.books[p.b] && BIB.books[p.b].chapters[p.c]) cur = { b: p.b, c: p.c }; else cur = { b: 0, c: 0 };
+  migrateRead();
+  SHOW_TODAY = true;
+  G().set.firstUse ||= Date.now();
   renderChapter(p && p.v ? p.v : null);
   updateRibbon();
+  askPersist();
   $('#bibInfo').textContent = 'Guardado en este dispositivo · ' + BIB.books.length + ' libros · ' + FLAT.length + ' capítulos.';
 }
 
@@ -699,18 +725,16 @@ function renderChapter(scrollV) {
   }
   h += '</p></div>';
   const fi = flatIdx();
-  const day = planDayOf(fi);
-  h += '<div class="done">';
-  if (day != null && G().plan.start) { const done = !!G().plan.done[day]; h += '<button class="chip' + (done ? ' on' : '') + '" id="dayChip">' + (done ? '✓ Día ' + (day + 1) + ' leído' : 'Marcar día ' + (day + 1) + ' como leído') + '</button>'; }
-  h += '</div>';
+  h += '<div class="done" id="doneBox"></div>';
   $('#reader').innerHTML = h;
+  renderDone(); NOHIDE = Date.now() + 1500; document.body.classList.remove('hidebars');
+  const tb = topBanner(); if (tb) $('#reader').insertAdjacentHTML('afterbegin', tb), bindBanner();
   const io = $('#introOpen'); if (io) io.onclick = () => openIntro(b.name, b.intro);
   $('#listenBtn').onclick = () => speakFrom(c.verses[0] && c.verses[0].n);
   $('#markBtn').onclick = () => { const g = G(); g.marks ||= {}; const k = b.id + '.' + c.label; if (g.marks[k]) delete g.marks[k]; else g.marks[k] = Date.now(); touch('general'); const on = !!g.marks[k]; const mb = $('#markBtn'); mb.classList.toggle('on', on); mb.setAttribute('aria-pressed', on); mb.lastChild.textContent = on ? 'Capítulo marcado' : 'Marcar capítulo'; toast(on ? 'Capítulo guardado en «Lo mío»' : 'Marcador quitado'); };
   watchChrow();
   if (!SP.keep) stopSpeech();
   exitMulti(true);
-  const dc = $('#dayChip'); if (dc) dc.onclick = () => { const p = G().plan; if (p.done[day]) delete p.done[day]; else p.done[day] = true; touch('general'); renderChapter(); updateRibbon(); };
   $('#prevBtn').disabled = fi <= 0; $('#nextBtn').disabled = fi >= FLAT.length - 1;
   const pv = FLAT[fi - 1], nx = FLAT[fi + 1];
   $('#prevTxt').textContent = pv ? shortRef(pv.bi, pv.ci) : 'Anterior';
@@ -759,7 +783,7 @@ function openSheet(n) {
   document.querySelectorAll('#sw button').forEach(x => x.classList.toggle('on', (bd.h[k] || '') === x.dataset.c && !!bd.h[k]));
   $('#myNote').value = bd.n[k] || '';
   const ns = c.notes.filter(x => x.v === n);
-  $('#sNotes').innerHTML = ns.length ? '<div class="lbl">Nota de Mons. Straubinger</div>' + ns.map(x => '<div class="snote">' + esc(x.t).replace(/^([\d\s\-–,.sy]+?\.)\s/, '<b>$1</b> ') + '</div>').join('') : '';
+  $('#sNotes').innerHTML = ns.length ? '<div class="lbl">Nota de Mons. Straubinger</div>' + ns.map(x => '<div class="snote">' + linkRefs(x.t).replace(/^([\d\s\-–,.sy]+?\.)\s/, '<b>$1</b> ') + '</div>').join('') : '';
   $('#scrim').classList.remove('hide'); $('#sheet').classList.remove('hide'); $('#sheet').scrollTop = 0;
 }
 function closeSheet() {
@@ -847,6 +871,30 @@ const planRange = d => [Math.floor(d * FLAT.length / PLAN_DAYS), Math.floor((d +
 function planDayOf(fi) { if (fi < 0) return null; const d = Math.floor((fi * PLAN_DAYS + PLAN_DAYS - 1) / FLAT.length); for (let x = Math.max(0, d - 1); x <= Math.min(PLAN_DAYS - 1, d + 1); x++) { const [a, z] = planRange(x); if (fi >= a && fi < z) return x; } return null; }
 const planToday = () => { const s = G().plan.start; if (!s) return null; return Math.min(PLAN_DAYS - 1, Math.max(0, dayDiff(s, todayStr()))); };
 function planLabel(d) { const [a, z] = planRange(d); const f = FLAT[a], l = FLAT[z - 1]; if (!f) return ''; const fb = BIB.books[f.bi], lb = BIB.books[l.bi]; return fb === lb ? fb.abbr + ' ' + fb.chapters[f.ci].label + (z - a > 1 ? '–' + lb.chapters[l.ci].label : '') : shortRef(f.bi, f.ci) + ' – ' + shortRef(l.bi, l.ci); }
+// ---- avance por capítulo ----
+const chKey = fi => { const f = FLAT[fi]; return BIB.books[f.bi].id + '.' + BIB.books[f.bi].chapters[f.ci].label; };
+const RD = () => (G().read ||= {});
+const isRead = fi => !!RD()[chKey(fi)];
+function dayStats(d) { const [a, z] = planRange(d); let n = 0; for (let i = a; i < z; i++) if (isRead(i)) n++; return { n, tot: z - a, a, z }; }
+function syncDay(d) { if (d == null) return false; const p = G().plan, s = dayStats(d), was = !!p.done[d]; if (s.n === s.tot) p.done[d] = true; else delete p.done[d]; return !was && !!p.done[d]; }
+function setRead(fi, on) { const k = chKey(fi); if (on) RD()[k] = 1; else delete RD()[k]; }
+function migrateRead() { const p = G().plan; if (!p || !p.done || G().readMig) return; for (const d of Object.keys(p.done)) { const [a, z] = planRange(+d); for (let i = a; i < z; i++) setRead(i, true); } G().readMig = 1; touch('general'); }
+function renderDone() {
+  const box = $('#doneBox'); if (!box) return;
+  const fi = flatIdx(), rd = isRead(fi), sr = shortRef(FLAT[fi].bi, FLAT[fi].ci), p = G().plan;
+  const day = p.start ? planDayOf(fi) : null;
+  let h = '<button class="chip' + (rd ? ' on' : '') + '" id="readChip">' + (rd ? '✓ ' + esc(sr) + ' leído' : 'Marcar ' + esc(sr) + ' como leído') + '</button>';
+  if (day != null) { const s = dayStats(day); h += '<div class="fine">Día ' + (day + 1) + ' del plan · ' + s.n + ' de ' + s.tot + ' capítulos' + (s.n === s.tot ? ' · ✓ completado' : '') + '</div>'; }
+  const nx = FLAT[fi + 1];
+  if (rd && nx) h += '<button class="ghost" id="nextRead">Continuar con ' + esc(shortRef(nx.bi, nx.ci)) + ' ›</button>';
+  box.innerHTML = h;
+  $('#readChip').onclick = () => {
+    const now = !isRead(fi); setRead(fi, now);
+    const completed = syncDay(day); touch('general'); renderDone(); updateRibbon();
+    if (completed) toast('¡Día ' + (day + 1) + ' completado!');
+  };
+  const nr = $('#nextRead'); if (nr) nr.onclick = () => go(nx.bi, nx.ci);
+}
 function updateRibbon() { const n = Object.keys(G().plan.done || {}).length; $('#ribbon').style.height = (34 + Math.round(n / PLAN_DAYS * 46)) + 'px'; $('#ribbon').title = 'Plan: ' + n + ' de ' + PLAN_DAYS + ' días'; }
 $('#btnPlan').onclick = () => { if (!BIB) return; renderPlan(); openPanel('#pPlan'); };
 function renderPlan() {
@@ -857,8 +905,9 @@ function renderPlan() {
     return;
   }
   const t = planToday(), behind = Array.from({ length: (t ?? 0) + 1 }, (_, i) => i).filter(i => !done[i]).length;
-  let h = '<div class="bar" style="height:10px"><i style="width:' + (n / PLAN_DAYS * 100) + '%"></i></div><div class="fine" style="margin-bottom:16px">' + n + ' de ' + PLAN_DAYS + ' días leídos · ' + Math.round(n / PLAN_DAYS * 100) + '%' + (behind > 1 ? ' · ' + (behind - 1) + ' día(s) pendientes' : '') + '</div>';
-  const day = d => { const [a, z] = planRange(d); return '<div class="row" style="display:flex;gap:10px;align-items:center"><button class="chip' + (done[d] ? ' on' : '') + '" data-tog="' + d + '" aria-label="Marcar día ' + (d + 1) + '" style="padding:0;width:44px;justify-content:center;flex:none">' + (done[d] ? '✓' : d + 1) + '</button><div style="flex:1"><div class="ref">Día ' + (d + 1) + (d === t ? ' · hoy' : '') + '</div><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px">' + FLAT.slice(a, z).map((f, i) => '<button class="ghost" style="min-height:38px;padding:6px 12px" data-go="' + (a + i) + '">' + esc(shortRef(f.bi, f.ci)) + '</button>').join('') + '</div></div></div>'; };
+  const chRead = Object.keys(RD()).length;
+  let h = '<div class="bar" style="height:10px"><i style="width:' + (n / PLAN_DAYS * 100) + '%"></i></div><div class="fine" style="margin-bottom:16px">' + n + ' de ' + PLAN_DAYS + ' días completados · ' + chRead.toLocaleString('es-MX') + ' de ' + FLAT.length.toLocaleString('es-MX') + ' capítulos leídos' + (behind > 1 ? ' · ' + (behind - 1) + ' día(s) pendientes' : '') + '</div>';
+  const day = d => { const [a, z] = planRange(d); return '<div class="row" style="display:flex;gap:10px;align-items:center"><button class="chip' + (done[d] ? ' on' : '') + '" data-tog="' + d + '" aria-label="Marcar día ' + (d + 1) + '" style="padding:0;width:44px;justify-content:center;flex:none">' + (done[d] ? '✓' : d + 1) + '</button><div style="flex:1"><div class="ref">Día ' + (d + 1) + (d === t ? ' · hoy' : '') + '</div><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px">' + FLAT.slice(a, z).map((f, i) => { const r = isRead(a + i); return '<button class="ghost" style="min-height:38px;padding:6px 12px' + (r ? ';background:color-mix(in srgb,var(--acc) 12%,transparent);border-color:var(--acc)' : '') + '" data-go="' + (a + i) + '">' + (r ? '✓ ' : '') + esc(shortRef(f.bi, f.ci)) + '</button>'; }).join('') + '</div></div></div>'; };
   h += '<div class="grp">Hoy</div>' + day(t);
   h += '<div class="grp">Todos los días</div><div id="allDays"></div><p><button class="ghost" id="morePlan">Mostrar más días</button></p>';
   h += '<p class="fine" style="margin-top:20px">Comenzaste el ' + esc(p.start) + '. <button class="ghost" id="planReset" style="margin-left:6px">Reiniciar plan</button></p>';
@@ -866,11 +915,11 @@ function renderPlan() {
   let shown = 0; const more = () => { const z = Math.min(PLAN_DAYS, shown + 60); let s = ''; for (let d = shown; d < z; d++) if (d !== t) s += day(d); $('#allDays').insertAdjacentHTML('beforeend', s); shown = z; if (shown >= PLAN_DAYS) $('#morePlan').classList.add('hide'); };
   shown = Math.max(0, Math.min(t - 3, PLAN_DAYS - 60)); more();
   $('#morePlan').onclick = more;
-  $('#planReset').onclick = e => { const btn = e.target; if (btn.dataset.sure) { p.start = null; p.done = {}; touch('general'); renderPlan(); updateRibbon(); } else { btn.dataset.sure = 1; btn.textContent = '¿Seguro? Toca otra vez'; } };
+  $('#planReset').onclick = e => { const btn = e.target; if (btn.dataset.sure) { p.start = null; p.done = {}; G().read = {}; touch('general'); renderPlan(); updateRibbon(); } else { btn.dataset.sure = 1; btn.textContent = '¿Seguro? Toca otra vez'; } };
 }
 $('#planBody').addEventListener('click', e => {
   const g = e.target.closest('[data-go]'); if (g) { const f = FLAT[+g.dataset.go]; go(f.bi, f.ci); return; }
-  const tg = e.target.closest('[data-tog]'); if (tg) { const d = +tg.dataset.tog, p = G().plan; if (p.done[d]) delete p.done[d]; else p.done[d] = true; touch('general'); renderPlan(); updateRibbon(); }
+  const tg = e.target.closest('[data-tog]'); if (tg) { const d = +tg.dataset.tog, p = G().plan, on = !p.done[d]; const [a, z] = planRange(d); for (let i = a; i < z; i++) setRead(i, on); syncDay(d); touch('general'); renderPlan(); updateRibbon(); renderDone(); }
 });
 
 // ---------- lo mío ----------
@@ -974,8 +1023,10 @@ function applySettings() {
   document.querySelectorAll('#themeSeg button').forEach(x => x.classList.toggle('on', x.dataset.th === (st.theme || 'auto')));
   $('#fsRange').value = st.fs || 19;
   $('#vplTg').checked = !!st.vpl;
+  $('#hideTg').checked = st.hideBars !== false;
 }
 $('#btnSet').onclick = () => { applySettings(); openPanel('#pSet'); };
+$('#hideTg').addEventListener('change', e => { G().set.hideBars = e.target.checked; touch('general'); if (!e.target.checked) document.body.classList.remove('hidebars'); });
 $('#vplTg').addEventListener('change', e => { G().set.vpl = e.target.checked; touch('general'); const t = $('#txt'); if (t) t.classList.toggle('vpl', e.target.checked); });
 $('#themeSeg').addEventListener('click', e => { const t = e.target.closest('button')?.dataset.th; if (!t) return; G().set.theme = t; touch('general'); applySettings(); });
 $('#fsRange').addEventListener('input', e => { G().set.fs = +e.target.value; applySettings(); clearTimeout(sT); sT = setTimeout(() => touch('general'), 600); });
@@ -984,7 +1035,7 @@ $('#fsRange').addEventListener('input', e => { G().set.fs = +e.target.value; app
 $('#expBtn').onclick = async () => {
   const data = JSON.stringify({ app: 'biblia-straubinger', v: 1, at: new Date().toISOString(), docs: S }, null, 1);
   const fn = 'respaldo-biblia-' + todayStr() + '.json';
-  try { const f = new File([data], fn, { type: 'application/json' }); if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: 'Respaldo Biblia' }); $('#bkMsg').textContent = 'Respaldo listo: ' + fn; return; } const u = URL.createObjectURL(f); const el = document.createElement('a'); el.href = u; el.download = fn; document.body.appendChild(el); el.click(); el.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); $('#bkMsg').textContent = 'Respaldo descargado: ' + fn; }
+  try { const f = new File([data], fn, { type: 'application/json' }); if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: 'Respaldo Biblia' }); $('#bkMsg').textContent = 'Respaldo listo: ' + fn; G().set.lastBackup = Date.now(); touch('general'); return; } const u = URL.createObjectURL(f); const el = document.createElement('a'); el.href = u; el.download = fn; document.body.appendChild(el); el.click(); el.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); $('#bkMsg').textContent = 'Respaldo descargado: ' + fn; G().set.lastBackup = Date.now(); touch('general'); }
   catch { try { await navigator.clipboard.writeText(data); $('#bkMsg').textContent = 'No se pudo descargar; copié el respaldo al portapapeles. Pégalo en una nota o correo para guardarlo.'; } catch { $('#bkMsg').textContent = 'No se pudo exportar en este navegador.'; } }
 };
 $('#impIn').addEventListener('change', async e => {
@@ -1156,6 +1207,108 @@ $('#plStop').onclick = stopSpeech;
 $('#plRate').onclick = () => { const r = G().set.rate || 1, nr = RATES[(RATES.indexOf(r) + 1) % RATES.length]; G().set.rate = nr; touch('general'); $('#plRate').textContent = String(nr).replace('.', ',') + '×'; if (SP.on) { SP.cur = null; speechSynthesis.cancel(); speakNext(); } };
 $('#spkBtn').onclick = () => speakFrom(selV);
 document.addEventListener('visibilitychange', async () => { if (!document.hidden && SP.on && 'wakeLock' in navigator && !SP.lock) { try { SP.lock = await navigator.wakeLock.request('screen'); } catch {} } });
+
+// ---------- lectura de hoy y recordatorio de respaldo ----------
+let SHOW_TODAY = false, BK_DISMISSED = false, NOHIDE = 0;
+function needBackup() {
+  const st = G().set; const last = st.lastBackup || st.firstUse || Date.now();
+  const hasData = Object.keys(G().read || {}).length || Object.keys(S).some(k => /^b_/.test(k) && (Object.keys(S[k].n || {}).length || Object.keys(S[k].h || {}).length));
+  return hasData && Date.now() - last > 30 * 864e5;
+}
+function topBanner() {
+  let h = '';
+  if (!BK_DISMISSED && needBackup()) h += '<div class="today warn" id="bkBan"><div><b>Respalda tu avance</b><span>Hace más de 30 días que no exportas tus notas y subrayados.</span></div><button class="ghost" id="bkGo">Exportar</button><button class="x" id="bkX" aria-label="Cerrar">✕</button></div>';
+  const p = G().plan, t = planToday();
+  if (SHOW_TODAY && p.start && t != null && !p.done[t]) {
+    const s = dayStats(t), fi = flatIdx();
+    if (!(fi >= s.a && fi < s.z)) h += '<div class="today" id="todayBan"><div><b>Lectura de hoy · Día ' + (t + 1) + '</b><span>' + esc(planLabel(t)) + ' · ' + s.n + ' de ' + s.tot + ' leídos</span></div><button class="primary" id="todayGo">Continuar</button><button class="x" id="todayX" aria-label="Cerrar">✕</button></div>';
+  }
+  return h;
+}
+function bindBanner() {
+  const tg = $('#todayGo'); if (tg) tg.onclick = () => { const t = planToday(), s = dayStats(t); let i = s.a; while (i < s.z - 1 && isRead(i)) i++; SHOW_TODAY = false; const f = FLAT[i]; go(f.bi, f.ci); };
+  const tx = $('#todayX'); if (tx) tx.onclick = () => { SHOW_TODAY = false; $('#todayBan').remove(); };
+  const bg = $('#bkGo'); if (bg) bg.onclick = () => { applySettings(); openPanel('#pSet'); setTimeout(() => $('#expBtn').scrollIntoView({ block: 'center' }), 100); };
+  const bx = $('#bkX'); if (bx) bx.onclick = () => { BK_DISMISSED = true; $('#bkBan').remove(); };
+}
+async function askPersist() {
+  try {
+    if (!navigator.storage || !navigator.storage.persist) return;
+    let ok = await navigator.storage.persisted(); if (!ok) ok = await navigator.storage.persist();
+    $('#persistInfo').textContent = ok ? 'Protegido: Chrome no borrará la Biblia ni tus notas por falta de espacio.' : 'Chrome aún no marca estos datos como permanentes; instala la app y úsala seguido para que los proteja.';
+  } catch {}
+}
+
+// ---------- citas tocables en las notas ----------
+const XA = (() => { const m = {
+  sal:'salmo salmos sal sl', mt:'mateo mt mat', jn:'juan jn', lc:'lucas lc', is:'isaias is', rom:'romanos rm ro rom', gn:'genesis gn gen', heb:'hebreos hb heb',
+  '1cor':'1co 1cor 1corintios', '2cor':'2co 2cor 2corintios', hch:'hch hechos', nm:'numeros numero nm num', ef:'ef efesios', mc:'mc marcos marc', '1re':'3reyes 3rey 1r 1re', '2re':'4reyes 4rey 2r 2re',
+  '1sam':'1reyes 1rey 1sam', '2sam':'2reyes 2rey 2sam 2bey', gal:'ga gal galatas', ap:'ap apocalipsis', '1pe':'1pedro 1pe', '2pe':'2pedro 2pe', job:'job jb', os:'oseas os', col:'col colosenses', dan:'daniel dn dan',
+  '1jn':'1jn 1juan', '2jn':'2jn 2juan', '3jn':'3jn 3juan', '1tes':'1ts 1tes', '2tes':'2ts 2tes', '1tim':'1tm 1tim 1timoteo', '2tim':'2tm 2tim 2timoteo', jue:'jueces jc jue', miq:'miqueas mi miq', jos:'josue jos', flp:'fil flp filipenses',
+  ez:'ez ezequiel', sant:'st sant santiago', jl:'joel jl', am:'amos am', jer:'jr jer jeremias', ex:'ex exodo', dt:'dt deuteronomio', tob:'tobias tob', esd:'esdras esd', eclo:'si eclo eclesiastico', sab:'sb sab sabiduria', tit:'tt tito tit',
+  lv:'lv lev levitico', zac:'za zac zacarias', bar:'baruc bar', est:'ester est', prov:'pr prov proverbios', ag:'ageo ag', mal:'mal malaquias', hab:'hababuc habacuc hab', jdt:'judit jdt', cant:'ct cant cantar', rut:'rut', jon:'jonas jon',
+  neh:'ne neh nehemias', nah:'nahum nah', '1cro':'1cro 1par', '2cro':'2cro 2par', '1mac':'1m 1mac 1macabeos', '2mac':'2m 2mac 2macabeos', sof:'sof sofonias', lam:'lm lam lamentaciones', flm:'filemon flm', ecl:'ecl eclesiastes', abd:'abd abdias', mt2:'' };
+  const out = {}; for (const [id, s] of Object.entries(m)) for (const w of s.split(' ').filter(Boolean)) out[w] = id; return out; })();
+const ROMAN = { i: '1', ii: '2', iii: '3', iv: '4' };
+function linkRefs(text) {
+  const re = /((?:\b(?:[1-4]|I{1,3}|IV)\s?)?\b[A-ZÁÉÍÓÚ][a-záéíóúñ]{0,9})\.?\s(\d{1,3}),\s?(\d{1,3})/g;
+  let out = '', last = 0, m;
+  while ((m = re.exec(text))) {
+    const raw = m[1].trim(); const mm = raw.match(/^([1-4]|I{1,3}|IV)?\s?(.+)$/);
+    const num = mm[1] ? (ROMAN[mm[1].toLowerCase()] || mm[1]) : ''; const key = num + norm(mm[2]).replace(/[^a-z]/g, '');
+    const id = XA[key]; const bi = id ? BIB.books.findIndex(b => b.id === id) : -1;
+    const ci = bi > -1 ? BIB.books[bi].chapters.findIndex(c => c.label === m[2] || c.label.replace(/[ab]$/, '') === m[2]) : -1;
+    if (ci < 0) continue;
+    out += esc(text.slice(last, m.index)) + '<a class="xref" data-b="' + bi + '" data-c="' + ci + '" data-v="' + m[3] + '">' + esc(m[0]) + '</a>';
+    last = m.index + m[0].length;
+  }
+  return out + esc(text.slice(last));
+}
+let BACK = null;
+$('#sNotes').addEventListener('click', e => {
+  const a = e.target.closest('a.xref'); if (!a) return;
+  BACK = { b: cur.b, c: cur.c, v: selV, label: shortRef(cur.b, cur.c) + ':' + selV };
+  closeSheet(); go(+a.dataset.b, +a.dataset.c, +a.dataset.v);
+  $('#backTxt').textContent = 'Volver a ' + BACK.label; $('#backPill').classList.remove('hide');
+});
+$('#backGo').onclick = () => { if (!BACK) return; const bk = BACK; BACK = null; $('#backPill').classList.add('hide'); go(bk.b, bk.c, bk.v); };
+$('#backX').onclick = () => { BACK = null; $('#backPill').classList.add('hide'); };
+
+// ---------- deslizar para cambiar de capítulo ----------
+{
+  let sx = 0, sy = 0, st = 0, ok = false;
+  $('#reader').addEventListener('touchstart', e => { if (e.touches.length !== 1) { ok = false; return; } const t = e.touches[0]; sx = t.clientX; sy = t.clientY; st = Date.now(); ok = true; }, { passive: true });
+  $('#reader').addEventListener('touchend', e => {
+    if (!ok) return; ok = false; const t = e.changedTouches[0]; const dx = t.clientX - sx, dy = t.clientY - sy;
+    if (Date.now() - st > 700 || Math.abs(dx) < 80 || Math.abs(dy) > Math.abs(dx) * 0.5) return;
+    const sel = window.getSelection && String(window.getSelection()); if (sel) return;
+    if (dx < 0) $('#nextBtn').click(); else $('#prevBtn').click();
+  }, { passive: true });
+}
+
+// ---------- temporizador del audio ----------
+const TIMERS = [0, 15, 30, 60]; let tmEnd = 0, tmInt = null;
+function tmLabel() { if (!tmEnd) { $('#plTimer').textContent = '⏾'; return; } const m = Math.max(0, Math.ceil((tmEnd - Date.now()) / 60000)); $('#plTimer').textContent = m + '′'; }
+let tmIdx = 0;
+$('#plTimer').onclick = () => {
+  tmIdx = (tmIdx + 1) % TIMERS.length; const next = TIMERS[tmIdx];
+  clearInterval(tmInt);
+  if (!next) { tmEnd = 0; tmLabel(); toast('Temporizador apagado'); return; }
+  tmEnd = Date.now() + next * 60000; tmLabel(); toast('El audio se detendrá en ' + next + ' min');
+  tmInt = setInterval(() => { if (Date.now() >= tmEnd) { clearInterval(tmInt); tmEnd = 0; tmIdx = 0; tmLabel(); stopSpeech(); toast('Temporizador: audio detenido'); } else tmLabel(); }, 15000);
+};
+
+// ---------- ocultar barras al leer ----------
+{
+  let lastY = window.scrollY, acc = 0;
+  window.addEventListener('scroll', () => {
+    const y = window.scrollY, d = y - lastY; lastY = y;
+    if (Date.now() < NOHIDE || G().set.hideBars === false || multi || SP.on || !$('#reader') || $('#reader').classList.contains('hide')) { document.body.classList.remove('hidebars'); return; }
+    if (y < 80 || window.innerHeight + y > document.documentElement.scrollHeight - 40) { document.body.classList.remove('hidebars'); acc = 0; return; }
+    acc = (Math.sign(d) === Math.sign(acc)) ? acc + d : d;
+    if (acc > 24) document.body.classList.add('hidebars'); else if (acc < -16) document.body.classList.remove('hidebars');
+  }, { passive: true });
+}
 
 // ---------- guardado local ----------
 function scheduleSync() {}
