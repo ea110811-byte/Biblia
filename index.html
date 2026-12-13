@@ -281,6 +281,13 @@ body.multi #backPill,body.playing #backPill{bottom:calc(250px + env(safe-area-in
 header,.foot{transition:transform .25s ease}
 body.hidebars header{transform:translateY(-110%)}
 body.hidebars .foot{transform:translateY(110%)}
+.tl{margin:0 0 10px}.tle{display:flex;gap:12px;position:relative;padding:0 0 16px}
+.tle>i{width:16px;height:16px;border-radius:50%;border:2px solid var(--acc);background:var(--bg);flex:none;margin-top:3px;z-index:1}
+.tle:before{content:"";position:absolute;left:8px;top:18px;bottom:0;width:2px;background:var(--line)}.tle:last-child:before{display:none}
+.tle>div{flex:1}.tle b{font-size:16px}.tle em{font-style:normal;font-size:12px;font-weight:600;background:var(--acc);color:var(--accInk);border-radius:6px;padding:2px 7px;margin-left:4px;white-space:nowrap}
+.tle.here>i{background:var(--acc)}.tle.here>div{background:var(--paper2);border:1px solid var(--acc);border-radius:12px;padding:8px 10px;margin:-6px 0 0}
+.tlc{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.tlc button{min-height:36px;padding:5px 11px}.tlc button.rd{background:color-mix(in srgb,var(--acc) 12%,transparent);border-color:var(--acc)}
+#updBan{position:fixed;left:10px;right:10px;max-width:680px;margin:0 auto;top:calc(10px + env(safe-area-inset-top));z-index:60;box-shadow:0 8px 28px rgba(0,0,0,.22);border:1px solid var(--line);background:var(--bg)}
 .map{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:5px;margin:4px 0 6px}
 .map button{min-height:52px;border-radius:10px;padding:4px 2px;font-size:13px;font-weight:700;line-height:1.15;display:flex;flex-direction:column;align-items:center;justify-content:center;border:1px solid var(--line)}
 .map button small{font-weight:500;font-size:11px;opacity:.85}
@@ -909,7 +916,7 @@ function openIntro(title, paras) {
 const PLAN_DAYS = 365;
 const planRange = d => [Math.floor(d * FLAT.length / PLAN_DAYS), Math.floor((d + 1) * FLAT.length / PLAN_DAYS)];
 function planDayOf(fi) { if (fi < 0) return null; const d = Math.floor((fi * PLAN_DAYS + PLAN_DAYS - 1) / FLAT.length); for (let x = Math.max(0, d - 1); x <= Math.min(PLAN_DAYS - 1, d + 1); x++) { const [a, z] = planRange(x); if (fi >= a && fi < z) return x; } return null; }
-const planToday = () => { const s = G().plan.start; if (!s) return null; return Math.min(PLAN_DAYS - 1, Math.max(0, dayDiff(s, todayStr()))); };
+const planToday = () => { const p = G().plan; if (!p.start) return null; const d = p.done || {}; for (let i = 0; i < PLAN_DAYS; i++) if (!d[i]) return i; return null; };
 function planLabel(d) { const [a, z] = planRange(d); const f = FLAT[a], l = FLAT[z - 1]; if (!f) return ''; const fb = BIB.books[f.bi], lb = BIB.books[l.bi]; return fb === lb ? fb.abbr + ' ' + fb.chapters[f.ci].label + (z - a > 1 ? '–' + lb.chapters[l.ci].label : '') : shortRef(f.bi, f.ci) + ' – ' + shortRef(l.bi, l.ci); }
 // ---- avance por capítulo ----
 const chKey = fi => { const f = FLAT[fi]; return BIB.books[f.bi].id + '.' + BIB.books[f.bi].chapters[f.ci].label; };
@@ -1006,17 +1013,19 @@ function renderYearPlan() {
     $('#planGo').onclick = () => { p.start = $('#planStart').value || todayStr(); p.done = {}; touch('general'); renderPlan(); updateRibbon(); renderChapter(topV); };
     return;
   }
-  const t = planToday(), behind = Array.from({ length: (t ?? 0) + 1 }, (_, i) => i).filter(i => !done[i]).length;
-  const chRead = Object.keys(RD()).length;
-  let h = '<div class="bar" style="height:10px"><i style="width:' + (n / PLAN_DAYS * 100) + '%"></i></div><div class="fine" style="margin-bottom:16px">' + n + ' de ' + PLAN_DAYS + ' días completados · ' + chRead.toLocaleString('es-MX') + ' de ' + FLAT.length.toLocaleString('es-MX') + ' capítulos leídos' + (behind > 1 ? ' · ' + (behind - 1) + ' día(s) pendientes' : '') + '</div>';
-  const day = d => { const [a, z] = planRange(d); return '<div class="row" style="display:flex;gap:10px;align-items:center"><button class="chip' + (done[d] ? ' on' : '') + '" data-tog="' + d + '" aria-label="Marcar día ' + (d + 1) + '" style="padding:0;width:44px;justify-content:center;flex:none">' + (done[d] ? '✓' : d + 1) + '</button><div style="flex:1"><div class="ref">Día ' + (d + 1) + (d === t ? ' · hoy' : '') + '</div><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px">' + FLAT.slice(a, z).map((f, i) => { const r = isRead(a + i); return '<button class="ghost" style="min-height:38px;padding:6px 12px' + (r ? ';background:color-mix(in srgb,var(--acc) 12%,transparent);border-color:var(--acc)' : '') + '" data-go="' + (a + i) + '">' + (r ? '✓ ' : '') + esc(shortRef(f.bi, f.ci)) + '</button>'; }).join('') + '</div></div></div>'; };
-  h += mapHtml();
-  h += '<div class="grp">Hoy</div>' + day(t);
+  const t = planToday(), chRead = Object.keys(RD()).length, pv = G().set.planView || 'dias';
+  let h = '<div class="bar" style="height:10px"><i style="width:' + (n / PLAN_DAYS * 100) + '%"></i></div><div class="fine" style="margin-bottom:16px">' + n + ' de ' + PLAN_DAYS + ' días completados · ' + chRead.toLocaleString('es-MX') + ' de ' + FLAT.length.toLocaleString('es-MX') + ' capítulos leídos</div>';
+  h += '<div class="seg" id="pvSeg"><button data-pv="mapa" class="' + (pv === 'mapa' ? 'on' : '') + '">Mapa</button><button data-pv="dias" class="' + (pv === 'dias' ? 'on' : '') + '">Días</button><button data-pv="tiempo" class="' + (pv === 'tiempo' ? 'on' : '') + '">Tiempo</button></div>';
+  const day = d => { const [a, z] = planRange(d); return '<div class="row" style="display:flex;gap:10px;align-items:center"><button class="chip' + (done[d] ? ' on' : '') + '" data-tog="' + d + '" aria-label="Marcar día ' + (d + 1) + '" style="padding:0;width:44px;justify-content:center;flex:none">' + (done[d] ? '✓' : d + 1) + '</button><div style="flex:1"><div class="ref">Día ' + (d + 1) + '' + '</div><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px">' + FLAT.slice(a, z).map((f, i) => { const r = isRead(a + i); return '<button class="ghost" style="min-height:38px;padding:6px 12px' + (r ? ';background:color-mix(in srgb,var(--acc) 12%,transparent);border-color:var(--acc)' : '') + '" data-go="' + (a + i) + '">' + (r ? '✓ ' : '') + esc(shortRef(f.bi, f.ci)) + '</button>'; }).join('') + '</div></div></div>'; };
+  const bindPv = () => { $('#pvSeg').onclick = e => { const v = e.target.closest('button')?.dataset.pv; if (!v) return; G().set.planView = v; touch('general'); renderPlan(); }; };
+  if (pv === 'mapa') { $('#planBody').innerHTML = h + mapHtml(); bindPv(); return; }
+  if (pv === 'tiempo') { $('#planBody').innerHTML = h + timeHtml(); bindPv(); return; }
+  h += t == null ? '<div class="today"><div><b>¡Terminaste el plan!</b><span>Leíste los 365 días.</span></div></div>' : '<div class="grp">Te toca</div>' + day(t);
   h += '<div class="grp">Todos los días</div><div id="allDays"></div><p><button class="ghost" id="morePlan">Mostrar más días</button></p>';
   h += '<p class="fine" style="margin-top:20px">Comenzaste el ' + esc(p.start) + '. <button class="ghost" id="planReset" style="margin-left:6px">Reiniciar plan</button></p>';
-  $('#planBody').innerHTML = h;
+  $('#planBody').innerHTML = h; bindPv();
   let shown = 0; const more = () => { const z = Math.min(PLAN_DAYS, shown + 60); let s = ''; for (let d = shown; d < z; d++) if (d !== t) s += day(d); $('#allDays').insertAdjacentHTML('beforeend', s); shown = z; if (shown >= PLAN_DAYS) $('#morePlan').classList.add('hide'); };
-  shown = Math.max(0, Math.min(t - 3, PLAN_DAYS - 60)); more();
+  shown = Math.max(0, Math.min((t ?? PLAN_DAYS) - 3, PLAN_DAYS - 60)); more();
   $('#morePlan').onclick = more;
   $('#planReset').onclick = e => { const btn = e.target; if (btn.dataset.sure) { p.start = null; p.done = {}; G().read = {}; touch('general'); renderPlan(); updateRibbon(); } else { btn.dataset.sure = 1; btn.textContent = '¿Seguro? Toca otra vez'; } };
 }
@@ -1427,6 +1436,28 @@ function mapHtml() {
   return '<div class="grp">Mapa de tu lectura · ' + (tot / all * 100 < 10 ? (tot / all * 100).toFixed(1) : Math.round(tot / all * 100)) + '% de la Biblia</div><div class="mapleg"><span><i style="background:var(--paper2)"></i>sin leer</span><span><i style="background:color-mix(in srgb,var(--acc) 40%,var(--paper2))"></i>en avance</span><span><i style="background:var(--acc)"></i>completo</span><span>Toca un libro para ver sus capítulos</span></div><div class="fine" style="margin:6px 2px 2px">Antiguo Testamento</div><div class="map">' + at + '</div><div class="fine" style="margin:6px 2px 2px">Nuevo Testamento</div><div class="map">' + nt + '</div>';
 }
 
+// ---------- línea del tiempo ----------
+const ERAS = [
+  ['Orígenes', 'Creación, Adán, Noé, Babel', [['gn', 1, 11]]],
+  ['Patriarcas', 'hacia 1800 a.C. · Abraham, Isaac, Jacob, José', [['gn', 12, 50], ['job']]],
+  ['Éxodo y desierto', 'hacia 1250 a.C. · Moisés', [['ex'], ['lv'], ['nm'], ['dt']]],
+  ['Conquista y Jueces', 'hacia 1200 a.C. · Josué, Débora, Gedeón, Sansón', [['jos'], ['jue'], ['rut']]],
+  ['Reino unido', 'hacia 1030–931 a.C. · Samuel, Saúl, David, Salomón', [['1sam'], ['2sam'], ['1re', 1, 11], ['1cro'], ['2cro', 1, 9], ['sal'], ['prov'], ['ecl'], ['cant']]],
+  ['Reino dividido', '931–587 a.C. · Elías, Eliseo, Isaías, Jeremías', [['1re', 12, 22], ['2re'], ['2cro', 10, 36], ['is'], ['jer'], ['os'], ['am'], ['miq'], ['jon'], ['nah'], ['hab'], ['sof'], ['tob']]],
+  ['Exilio en Babilonia', '587–538 a.C. · Ezequiel, Daniel', [['ez'], ['dan'], ['lam'], ['bar'], ['abd']]],
+  ['Regreso y reconstrucción', 'desde 538 a.C. · Esdras, Nehemías, Ester', [['esd'], ['neh'], ['ag'], ['zac'], ['mal'], ['jl'], ['est'], ['jdt']]],
+  ['Época griega y Macabeos', 'desde 333 a.C. · rebelión hacia 167 a.C.', [['1mac'], ['2mac'], ['eclo'], ['sab']]],
+  ['Jesús', 'hacia 6 a.C.–30 d.C.', [['mt'], ['mc'], ['lc'], ['jn']]],
+  ['Iglesia naciente', '30–100 d.C. · Pedro, Pablo, Juan', [['hch'], ['rom'], ['1cor'], ['2cor'], ['gal'], ['ef'], ['flp'], ['col'], ['1tes'], ['2tes'], ['1tim'], ['2tim'], ['tit'], ['flm'], ['heb'], ['sant'], ['1pe'], ['2pe'], ['1jn'], ['2jn'], ['3jn'], ['jud'], ['ap']]]
+];
+function eraItem(x) { const bi = BIB.books.findIndex(b => b.id === x[0]); if (bi < 0) return null; const ch = BIB.books[bi].chapters, num = c => parseInt(c.label, 10); const a = x[1] ? ch.findIndex(c => num(c) >= x[1]) : 0; let z = ch.length - 1; if (x[2]) { z = a; while (z + 1 < ch.length && num(ch[z + 1]) <= x[2]) z++; } return a < 0 ? null : { bi, a, z, label: BIB.books[bi].abbr + (x[1] ? ' ' + x[1] + '–' + x[2] : '') }; }
+function timeHtml() {
+  const cb = cur.b, cc = cur.c; let here = -1;
+  const eras = ERAS.map(([n, f, items], ei) => { const its = items.map(eraItem).filter(Boolean); if (here < 0 && its.some(it => it.bi === cb && cc >= it.a && cc <= it.z)) here = ei; return { n, f, its }; });
+  return '<div class="fine" style="margin:0 2px 12px">Fechas aproximadas · toca un libro para abrirlo</div><div class="tl">' + eras.map((e, ei) => '<div class="tle' + (ei === here ? ' here' : '') + '"><i></i><div><b>' + esc(e.n) + (ei === here ? ' <em>Estás aquí · ' + esc(shortRef(cb, cc)) + '</em>' : '') + '</b><div class="fine">' + esc(e.f) + '</div><div class="tlc">' + e.its.map(it => { const b = BIB.books[it.bi]; let r = 0; for (let c = it.a; c <= it.z; c++) if (RD()[b.id + '.' + b.chapters[c].label]) r++; const all = r === it.z - it.a + 1; return '<button class="ghost' + (all ? ' rd' : '') + '" data-tl="' + it.bi + '.' + it.a + '">' + (all ? '✓ ' : '') + esc(it.label) + '</button>'; }).join('') + '</div></div></div>').join('') + '</div>';
+}
+$('#planBody').addEventListener('click', e => { const t = e.target.closest('[data-tl]'); if (!t) return; const [bi, ci] = t.dataset.tl.split('.').map(Number); go(bi, ci); });
+
 // ---------- mi diario espiritual ----------
 function allNotes() {
   const out = [];
@@ -1493,6 +1524,20 @@ $('#shareBtn').onclick = async () => {
 };
 $('#syncDot').textContent = '';
 if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+const APP_VER = '2026.12.13';
+async function checkUpdate() {
+  if (!navigator.onLine || $('#updBan')) return;
+  try {
+    const tx = await (await fetch('index.html?chk=' + Date.now(), { cache: 'no-store' })).text();
+    const m = tx.match(/const APP_VER = '([\d.]+)'/);
+    if (!m || m[1] === APP_VER) return;
+    document.body.insertAdjacentHTML('beforeend', '<div class="today" id="updBan"><div><b>Hay una versión nueva</b><span>Tus notas y avance se conservan.</span></div><button class="primary" id="updGo">Actualizar</button><button class="x" id="updX" aria-label="Cerrar">✕</button></div>');
+    $('#updX').onclick = () => $('#updBan').remove();
+    $('#updGo').onclick = async () => { try { const r = await navigator.serviceWorker?.getRegistration(); if (r) await r.update(); for (const k of await caches.keys()) await caches.delete(k); } catch (e) {} location.reload(); };
+  } catch (e) {}
+}
+setTimeout(checkUpdate, 3000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { saveMyNote(); savePos(); } });
 }
 </script>
