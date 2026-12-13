@@ -70,17 +70,17 @@ header{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px s
 </style>
 <section id="welcome" class="hide">
   <h1>Sagrada Biblia, traducción de Mons. Straubinger</h1>
-  <p>Para empezar, carga tu PDF de la Biblia Straubinger. Se procesa aquí, en tu celular, una sola vez y se queda guardado en este dispositivo.</p>
+  <p>Para empezar, carga el archivo de la Biblia Straubinger que te compartieron (<b>biblia-straubinger.json</b>) o tu PDF. Se carga una sola vez y se queda guardado en este celular.</p>
   <label class="drop" id="drop">
     <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 15V3m0 0 4 4m-4-4-4 4M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>
-    <strong>Elegir el PDF</strong><span>Sagrada_Biblia_Straubinger.pdf</span>
-    <input type="file" id="pdfIn" accept="application/pdf,.pdf" hidden>
+    <strong>Elegir el archivo</strong><span>biblia-straubinger.json o PDF</span>
+    <input type="file" id="pdfIn" accept="application/pdf,.pdf,application/json,.json" hidden>
   </label>
   <div id="prog" class="hide">
     <div class="bar"><i id="progBar"></i></div>
     <div class="fine" id="progTxt">Preparando…</div>
   </div>
-  <p class="fine" style="margin-top:22px">El texto no sale de tu dispositivo: la app no incluye la Biblia, solo lee el PDF que tú cargas. Tus subrayados, notas y avance se guardan en este celular.</p>
+  <p class="fine" style="margin-top:22px">El texto no sale de tu dispositivo: la app no incluye la Biblia, solo lee el archivo que tú cargas. Tus subrayados, notas y avance se guardan en este celular.</p>
 </section>
 
 <style>
@@ -149,13 +149,14 @@ mark{background:var(--y);color:inherit;border-radius:3px}
 </div></div>
 
 <div class="panel hide" id="pPlan"><div class="pin">
-  <div class="ph"><h2>Plan de 1 año</h2><button class="ib" data-close aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="ph"><h2>Planes de lectura</h2><button class="ib" data-close aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
   <div id="planBody"></div>
 </div></div>
 
 <div class="panel hide" id="pMine"><div class="pin">
   <div class="ph"><h2>Lo mío</h2><button class="ib" data-close aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
-  <div class="seg" id="mineSeg"><button data-m="n" class="on">Mis notas</button><button data-m="h">Subrayados</button><button data-m="c">Capítulos</button></div>
+  <div class="seg" id="mineSeg"><button data-m="n" class="on">Mis notas</button><button data-m="h">Subrayados</button><button data-m="c">Capítulos</button><button data-m="d">Diario</button></div>
+  <button class="ghost" id="ndOpen" style="margin:0 0 8px">☀ Nota del día de Straubinger</button>
   <div id="mineBody"></div>
 </div></div>
 
@@ -200,8 +201,8 @@ input[type=range]{flex:1;accent-color:var(--acc);min-height:44px}
   <h3>Texto de la Biblia</h3>
   <p class="fine" id="bibInfo"></p>
   <p class="fine" id="persistInfo"></p>
-  <div class="line"><label class="ghost" style="display:inline-flex;align-items:center;cursor:pointer">Volver a cargar el PDF<input type="file" id="pdfIn2" accept="application/pdf,.pdf" hidden></label></div>
-  <p class="fine" style="margin-top:26px">Esta edición digital está «en corrección»: algunos versículos pueden faltar o venir con el número cambiado, tal como aparecen en el PDF.</p>
+  <div class="line"><label class="ghost" style="display:inline-flex;align-items:center;cursor:pointer">Cargar otro archivo de la Biblia<input type="file" id="pdfIn2" accept="application/pdf,.pdf,application/json,.json" hidden></label></div>
+  <p class="fine" style="margin-top:26px">Recomendado: el archivo biblia-straubinger.json (texto de CrossWire, dominio público), más completo que el PDF. Al cambiar de archivo tus notas, subrayados y avance se conservan.</p>
 </div></div>
 
 <style>
@@ -280,6 +281,17 @@ body.multi #backPill,body.playing #backPill{bottom:calc(250px + env(safe-area-in
 header,.foot{transition:transform .25s ease}
 body.hidebars header{transform:translateY(-110%)}
 body.hidebars .foot{transform:translateY(110%)}
+.map{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:5px;margin:4px 0 6px}
+.map button{min-height:52px;border-radius:10px;padding:4px 2px;font-size:13px;font-weight:700;line-height:1.15;display:flex;flex-direction:column;align-items:center;justify-content:center;border:1px solid var(--line)}
+.map button small{font-weight:500;font-size:11px;opacity:.85}
+.mapleg{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;font-size:12px;color:var(--muted);margin:2px 0 10px}.mapleg span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}.mapleg i{display:inline-block;width:16px;height:12px;border-radius:3px;border:1px solid var(--line)}
+.dmonth{font:600 16px Literata,serif;margin:20px 2px 4px;text-transform:capitalize}
+.ddate{font-size:12.5px;color:var(--muted);font-weight:600}
+.yago{background:color-mix(in srgb,var(--acc) 10%,var(--paper2));border-radius:14px;padding:12px 14px;margin:8px 0 6px}
+.yago b{font-size:13px;color:var(--acc)}
+.ndq{font:400 16.5px/1.6 Literata,serif;margin:6px 0 2px;max-height:46vh;overflow:auto}
+.ndref{font-weight:700;color:var(--acc);font-size:14px}
+#mineSeg button{font-size:14px}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(140px + env(safe-area-inset-bottom));z-index:60;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;max-width:90vw;text-align:center}
 </style>
 <div class="selbar hide" id="selbar"><div class="sbin">
@@ -302,6 +314,14 @@ body.hidebars .foot{transform:translateY(110%)}
   <button class="ghost" id="shCancel">Cancelar</button>
 </div></div>
 <div id="backPill" class="hide"><button id="backGo">‹ <span id="backTxt">Volver</span></button><button id="backX" aria-label="Cerrar">✕</button></div>
+<div class="mscrim hide" id="ndScrim"></div>
+<div class="menu hide" id="ndMenu" role="dialog" aria-label="Para hoy"><div class="min">
+  <b>Para hoy</b>
+  <div><div class="ndref" id="ndRef"></div><div class="fine">Mons. Juan Straubinger comenta:</div><div class="ndq" id="ndText"></div></div>
+  <div id="ndYear"></div>
+  <button class="primary" id="ndGo">Leer en contexto</button>
+  <button class="ghost" id="ndClose">Cerrar</button>
+</div></div>
 <div class="toast hide" id="toast"></div>
 <div class="scrim hide" id="scrim"></div>
 <div class="sheet hide" id="sheet" role="dialog" aria-label="Versículo"><div class="sin">
@@ -657,6 +677,22 @@ applySettings();
 
 function showWelcome() { $('#welcome').classList.remove('hide'); $('#reader').classList.add('hide'); $('#foot').classList.add('hide'); }
 
+async function loadJson(file) {
+  const setP = (f, t) => { $('#progBar').style.width = Math.round(f * 100) + '%'; $('#progTxt').textContent = t; };
+  $('#welcome').classList.remove('hide'); $('#reader').classList.add('hide'); $('#foot').classList.add('hide');
+  closeAll(); $('#prog').classList.remove('hide'); $('#drop').classList.add('hide');
+  try {
+    setP(0.2, 'Leyendo el archivo…');
+    const data = JSON.parse(await file.text());
+    if (!data || data.v !== 2 || !Array.isArray(data.books) || data.books.length < 60) throw new Error('Este archivo no es una Biblia válida para esta app.');
+    setP(0.7, 'Guardando en tu celular…');
+    BIB = { v: 2, src: data.src || 'json', title: data.title || '', books: data.books, extras: data.extras || [], at: Date.now(), name: file.name };
+    await idb.set('bible', BIB);
+    setP(1, 'Listo'); $('#prog').classList.add('hide'); $('#drop').classList.remove('hide');
+    startReader();
+  } catch (e) { console.error(e); setP(0, 'No se pudo cargar: ' + (e && e.message ? e.message : e)); $('#drop').classList.remove('hide'); }
+}
+const loadFile = f => (/\.json$/i.test(f.name) || f.type === 'application/json') ? loadJson(f) : loadPdf(f);
 async function loadPdf(file) {
   $('#welcome').classList.remove('hide'); $('#reader').classList.add('hide'); $('#foot').classList.add('hide');
   closeAll(); $('#prog').classList.remove('hide'); $('#drop').classList.add('hide');
@@ -687,8 +723,8 @@ async function loadPdf(file) {
     $('#drop').classList.remove('hide');
   }
 }
-$('#pdfIn').addEventListener('change', e => { const f = e.target.files[0]; if (f) loadPdf(f); e.target.value = ''; });
-$('#pdfIn2').addEventListener('change', e => { const f = e.target.files[0]; if (f) loadPdf(f); e.target.value = ''; });
+$('#pdfIn').addEventListener('change', e => { const f = e.target.files[0]; if (f) loadFile(f); e.target.value = ''; });
+$('#pdfIn2').addEventListener('change', e => { const f = e.target.files[0]; if (f) loadFile(f); e.target.value = ''; });
 
 function startReader() {
   FLAT = []; BIB.books.forEach((b, bi) => b.chapters.forEach((c, ci) => FLAT.push({ bi, ci })));
@@ -697,12 +733,14 @@ function startReader() {
   const p = G().pos;
   if (p && BIB.books[p.b] && BIB.books[p.b].chapters[p.c]) cur = { b: p.b, c: p.c }; else cur = { b: 0, c: 0 };
   migrateRead();
+  migrateSource();
   SHOW_TODAY = true;
   G().set.firstUse ||= Date.now();
   renderChapter(p && p.v ? p.v : null);
   updateRibbon();
   askPersist();
-  $('#bibInfo').textContent = 'Guardado en este dispositivo · ' + BIB.books.length + ' libros · ' + FLAT.length + ' capítulos.';
+  if (G().set.ndSeen !== todayStr()) setTimeout(openNotaDelDia, 700);
+  $('#bibInfo').textContent = 'Guardado en este dispositivo · ' + (BIB.src === 'crosswire' ? 'Texto CrossWire (dominio público)' : 'Leído de tu PDF') + ' · ' + BIB.books.length + ' libros · ' + FLAT.length + ' capítulos.';
 }
 
 // ---------- lectura ----------
@@ -788,9 +826,10 @@ function openSheet(n) {
 }
 function closeSheet() {
   if ($('#sheet').classList.contains('hide')) return;
-  saveMyNote();
+  clearTimeout(noteT); saveMyNote();
   $('#scrim').classList.add('hide'); $('#sheet').classList.add('hide');
   document.querySelectorAll('.v.sel').forEach(x => x.classList.remove('sel'));
+  selV = null; $('#myNote').value = '';
 }
 $('#scrim').onclick = closeSheet; $('#sDone').onclick = closeSheet;
 $('#sw').addEventListener('click', e => {
@@ -805,10 +844,11 @@ $('#sw').addEventListener('click', e => {
 let noteT = null;
 $('#myNote').addEventListener('input', () => { clearTimeout(noteT); noteT = setTimeout(saveMyNote, 800); });
 function saveMyNote() {
-  if (selV == null || !BIB) return;
+  if (selV == null || !BIB || $('#sheet').classList.contains('hide')) return;
   const b = BIB.books[cur.b], c = b.chapters[cur.c], bd = bookDoc(b.id), k = key(c.label, selV), t = $('#myNote').value.trim();
   if ((bd.n[k] || '') === t) return;
-  if (t) bd.n[k] = t; else delete bd.n[k];
+  bd.nt ||= {}; bd.nc ||= {};
+  if (t) { const now = Date.now(); if (!bd.nc[k]) bd.nc[k] = bd.n[k] && bd.nt[k] ? bd.nt[k] : now; bd.n[k] = t; bd.nt[k] = now; } else { delete bd.n[k]; delete bd.nt[k]; delete bd.nc[k]; }
   touch('b_' + b.id);
   const el = document.querySelector('.v[data-n="' + selV + '"]');
   if (el) { const um = el.querySelector('.um'); if (t && !um) el.insertAdjacentHTML('beforeend', '<span class="um"></span>'); if (!t && um) um.remove(); }
@@ -839,7 +879,7 @@ function renderPick() {
     const b = BIB.books[pickBook], rd = new Set();
     $('#pickBody').innerHTML = '<button class="row" id="pkBack"><b>‹ Libros</b></button><div class="grp">' + esc(b.name) + '</div>' +
       (b.intro && b.intro.length ? '<button class="introBtn" id="pkIntro">Introducción</button>' : '') +
-      '<div class="chs">' + b.chapters.map((c, ci) => '<button data-ci="' + ci + '" class="' + (pickBook === cur.b && ci === cur.c ? 'cur' : '') + '">' + esc(c.label) + '</button>').join('') + '</div>';
+      '<div class="chs">' + b.chapters.map((c, ci) => '<button data-ci="' + ci + '" class="' + (pickBook === cur.b && ci === cur.c ? 'cur' : '') + (RD()[b.id + '.' + c.label] ? ' rd' : '') + '">' + esc(c.label) + '</button>').join('') + '</div>';
     $('#pkBack').onclick = () => { pickBook = null; renderPick(); };
     const pi = $('#pkIntro'); if (pi) pi.onclick = () => openIntro(b.name, b.intro);
     $('#pickBody').querySelectorAll('.chs button').forEach(x => x.onclick = () => go(pickBook, +x.dataset.ci));
@@ -879,6 +919,20 @@ function dayStats(d) { const [a, z] = planRange(d); let n = 0; for (let i = a; i
 function syncDay(d) { if (d == null) return false; const p = G().plan, s = dayStats(d), was = !!p.done[d]; if (s.n === s.tot) p.done[d] = true; else delete p.done[d]; return !was && !!p.done[d]; }
 function setRead(fi, on) { const k = chKey(fi); if (on) RD()[k] = 1; else delete RD()[k]; }
 function migrateRead() { const p = G().plan; if (!p || !p.done || G().readMig) return; for (const d of Object.keys(p.done)) { const [a, z] = planRange(+d); for (let i = a; i < z; i++) setRead(i, true); } G().readMig = 1; touch('general'); }
+// al pasar del PDF (Salmos 9a/9b, 113a/113b) a CrossWire (9, 113) se reubican notas y avance
+function migrateSource() {
+  const g = G();
+  if (BIB.src === 'crosswire' && !g.salMig) {
+    const map = (label, v) => label === '9a' ? ['9', v] : label === '9b' ? ['9', v + 21] : label === '113a' ? ['113', v] : label === '113b' ? ['113', v + 8] : null;
+    const bd = S['b_sal'];
+    if (bd) for (const f of ['h', 'n']) { const o = bd[f] || {}, nx = {}; for (const [k, val] of Object.entries(o)) { const i = k.lastIndexOf('.'), m = map(k.slice(0, i), +k.slice(i + 1)); const nk = m ? m[0] + '.' + m[1] : k; nx[nk] = nx[nk] && f === 'n' ? nx[nk] + '\n\n' + val : val; } bd[f] = nx; }
+    if (bd) touch('b_sal');
+    for (const obj of [g.read || {}, g.marks || {}]) for (const k of Object.keys(obj)) { const mm = k.match(/^sal\.(9|113)[ab]$/); if (mm) { obj['sal.' + mm[1]] = obj[k]; delete obj[k]; } }
+    g.salMig = 1;
+  }
+  // si cambió el número de capítulos, recalcular los días completados del plan
+  if (g.flatLen !== FLAT.length) { if (g.plan && g.plan.start) { g.plan.done = {}; for (let d = 0; d < PLAN_DAYS; d++) syncDay(d); } g.flatLen = FLAT.length; touch('general'); }
+}
 function renderDone() {
   const box = $('#doneBox'); if (!box) return;
   const fi = flatIdx(), rd = isRead(fi), sr = shortRef(FLAT[fi].bi, FLAT[fi].ci), p = G().plan;
@@ -897,10 +951,58 @@ function renderDone() {
 }
 function updateRibbon() { const n = Object.keys(G().plan.done || {}).length; $('#ribbon').style.height = (34 + Math.round(n / PLAN_DAYS * 46)) + 'px'; $('#ribbon').title = 'Plan: ' + n + ' de ' + PLAN_DAYS + ' días'; }
 $('#btnPlan').onclick = () => { if (!BIB) return; renderPlan(); openPanel('#pPlan'); };
+let planTab = 'year', tDay = null;
+const TPLANS = {
+  amor: { name: 'El amor de Dios', desc: 'Siete días para contemplar cuánto nos ama Dios, del Antiguo al Nuevo Testamento.', days: [
+    { t: 'Tanto amó Dios al mundo', p: [['jn', '3', 16, 21]] },
+    { t: 'Dios es amor; Él nos amó primero', p: [['1jn', '4', 7, 19]] },
+    { t: '«Con amor eterno te he amado»', p: [['jer', '31', 3, 3], ['sof', '3', 17, 17]] },
+    { t: 'Amor de madre y de padre', p: [['is', '49', 14, 16], ['os', '11', 1, 4]] },
+    { t: 'Él perdona y se compadece', p: [['sal', '102', 1, 13]] },
+    { t: 'Nada nos separará de su amor', p: [['rom', '8', 31, 39]] },
+    { t: 'Conocer el amor de Cristo y vivirlo', p: [['ef', '3', 14, 21], ['1cor', '13', 1, 13]] }
+  ] }
+};
+function tpRef(x) { const bi = BIB.books.findIndex(b => b.id === x[0]); if (bi < 0) return null; const ci = BIB.books[bi].chapters.findIndex(c => c.label === x[1]); if (ci < 0) return null; return { bi, ci, a: x[2], z: x[3], label: BIB.books[bi].abbr + ' ' + x[1] + ':' + x[2] + (x[3] > x[2] ? '-' + x[3] : '') }; }
+function tabsHtml() { return '<div class="seg" id="planTabs"><button data-pt="year" class="' + (planTab === 'year' ? 'on' : '') + '">Biblia en 1 año</button>' + Object.entries(TPLANS).map(([k, v]) => '<button data-pt="' + k + '" class="' + (planTab === k ? 'on' : '') + '">' + esc(v.name) + '</button>').join('') + '</div>'; }
+function renderTPlan() {
+  const id = planTab, P = TPLANS[id], st = (G().tplans ||= {})[id] ||= { start: null, done: {} }, n = Object.keys(st.done).length;
+  let h = tabsHtml();
+  if (!st.start) {
+    h += '<p style="font:400 18px/1.6 Literata,serif">' + esc(P.desc) + '</p><div class="fine" style="margin-bottom:14px">' + P.days.length + ' días · lecturas cortas</div>' + P.days.map((d, i) => '<div class="row" style="cursor:default"><div class="ref">Día ' + (i + 1) + '</div><div style="font-weight:600">' + esc(d.t) + '</div><div class="fine">' + d.p.map(x => { const r = tpRef(x); return r ? esc(r.label) : ''; }).join(' · ') + '</div></div>').join('') + '<p style="margin-top:16px"><button class="primary" id="tpGo">Comenzar este plan</button></p>';
+    $('#planBody').innerHTML = h; $('#tpGo').onclick = () => { st.start = todayStr(); st.done = {}; touch('general'); renderPlan(); }; return;
+  }
+  if (tDay != null) {
+    const d = P.days[tDay], done = !!st.done[tDay];
+    h += '<button class="row" id="tpBack"><b>‹ Todos los días</b></button><div class="ref" style="margin-top:12px">Día ' + (tDay + 1) + ' de ' + P.days.length + ' · ' + esc(P.name) + '</div><div style="font:600 24px/1.2 Literata,serif;margin:4px 0 14px">' + esc(d.t) + '</div>';
+    d.p.forEach((x, pi) => { const r = tpRef(x); if (!r) return; const c = BIB.books[r.bi].chapters[r.ci]; const vs = c.verses.filter(v => v.n >= r.a && v.n <= r.z);
+      h += '<div style="display:flex;align-items:center;gap:8px;margin:18px 0 6px"><b style="flex:1;color:var(--acc)">' + esc(BIB.books[r.bi].name.replace(/ \(.*\)/, '') + ' ' + c.label + ':' + r.a + (r.z > r.a ? '-' + r.z : '')) + '</b><button class="ghost" data-tpopen="' + pi + '" style="min-height:38px;padding:6px 12px">Abrir en la Biblia</button></div><div class="txt">' + vs.map(v => '<span class="v"><sup>' + v.n + '</sup>' + esc(v.t) + '</span> ').join('') + '</div>'; });
+    h += '<div class="done" style="margin-top:26px"><button class="chip' + (done ? ' on' : '') + '" id="tpMark">' + (done ? '✓ Día ' + (tDay + 1) + ' leído' : 'Marcar día ' + (tDay + 1) + ' como leído') + '</button>' + (tDay + 1 < P.days.length ? '<button class="ghost" id="tpNext">Siguiente: Día ' + (tDay + 2) + ' ›</button>' : '') + '</div>';
+    $('#planBody').innerHTML = h;
+    $('#tpBack').onclick = () => { tDay = null; renderPlan(); };
+    $('#tpMark').onclick = () => { if (st.done[tDay]) delete st.done[tDay]; else { st.done[tDay] = true; if (Object.keys(st.done).length === P.days.length) toast('¡Completaste «' + P.name + '»!'); else toast('Día ' + (tDay + 1) + ' completado'); } touch('general'); renderPlan(); };
+    const nx = $('#tpNext'); if (nx) nx.onclick = () => { tDay++; renderPlan(); $('#pPlan').scrollTop = 0; };
+    $('#planBody').querySelectorAll('[data-tpopen]').forEach(btn => btn.onclick = () => { const r = tpRef(d.p[+btn.dataset.tpopen]); go(r.bi, r.ci, r.a); });
+    return;
+  }
+  h += '<div class="bar" style="height:10px"><i style="width:' + (n / P.days.length * 100) + '%"></i></div><div class="fine" style="margin-bottom:12px">' + n + ' de ' + P.days.length + ' días leídos · ' + Math.round(n / P.days.length * 100) + '%</div>';
+  h += P.days.map((d, i) => '<div class="row" style="display:flex;gap:10px;align-items:center"><button class="chip' + (st.done[i] ? ' on' : '') + '" data-ttog="' + i + '" aria-label="Marcar día ' + (i + 1) + '" style="padding:0;width:44px;justify-content:center;flex:none">' + (st.done[i] ? '✓' : i + 1) + '</button><button style="flex:1;text-align:left;min-height:44px" data-tday="' + i + '"><div class="ref">Día ' + (i + 1) + '</div><div style="font-weight:600">' + esc(d.t) + '</div><div class="fine">' + d.p.map(x => { const r = tpRef(x); return r ? esc(r.label) : ''; }).join(' · ') + ' · Leer ›</div></button></div>').join('');
+  h += '<p class="fine" style="margin-top:20px">Comenzaste el ' + esc(st.start) + '. <button class="ghost" id="tpReset" style="margin-left:6px">Reiniciar</button></p>';
+  $('#planBody').innerHTML = h;
+  $('#planBody').querySelectorAll('[data-tday]').forEach(x => x.onclick = () => { tDay = +x.dataset.tday; renderPlan(); $('#pPlan').scrollTop = 0; });
+  $('#planBody').querySelectorAll('[data-ttog]').forEach(x => x.onclick = () => { const i = +x.dataset.ttog; if (st.done[i]) delete st.done[i]; else st.done[i] = true; touch('general'); renderPlan(); });
+  $('#tpReset').onclick = e => { const b = e.target; if (b.dataset.sure) { st.start = null; st.done = {}; touch('general'); renderPlan(); } else { b.dataset.sure = 1; b.textContent = '¿Seguro? Toca otra vez'; } };
+}
 function renderPlan() {
+  if (planTab !== 'year') { renderTPlan(); bindTabs(); return; }
+  renderYearPlan();
+  $('#planBody').insertAdjacentHTML('afterbegin', tabsHtml()); bindTabs();
+}
+function bindTabs() { $('#planTabs').onclick = e => { const t = e.target.closest('button')?.dataset.pt; if (!t) return; planTab = t; tDay = null; renderPlan(); }; }
+function renderYearPlan() {
   const p = G().plan, done = p.done || {}, n = Object.keys(done).length;
   if (!p.start) {
-    $('#planBody').innerHTML = '<p style="font:400 18px/1.6 Literata,serif">Lee toda la Biblia en 365 días, unos 3 o 4 capítulos al día, en el orden de esta edición.</p><div class="lbl">Fecha de inicio</div><input type="date" id="planStart" value="' + todayStr() + '"><p style="margin-top:16px"><button class="primary" id="planGo">Comenzar el plan</button></p>';
+    $('#planBody').innerHTML = '<p style="font:400 18px/1.6 Literata,serif">Lee toda la Biblia en 365 días, unos 3 o 4 capítulos al día, en el orden de esta edición.</p><div class="lbl">Fecha de inicio</div><input type="date" id="planStart" value="' + todayStr() + '"><p style="margin-top:16px"><button class="primary" id="planGo">Comenzar el plan</button></p>' + mapHtml();
     $('#planGo').onclick = () => { p.start = $('#planStart').value || todayStr(); p.done = {}; touch('general'); renderPlan(); updateRibbon(); renderChapter(topV); };
     return;
   }
@@ -908,6 +1010,7 @@ function renderPlan() {
   const chRead = Object.keys(RD()).length;
   let h = '<div class="bar" style="height:10px"><i style="width:' + (n / PLAN_DAYS * 100) + '%"></i></div><div class="fine" style="margin-bottom:16px">' + n + ' de ' + PLAN_DAYS + ' días completados · ' + chRead.toLocaleString('es-MX') + ' de ' + FLAT.length.toLocaleString('es-MX') + ' capítulos leídos' + (behind > 1 ? ' · ' + (behind - 1) + ' día(s) pendientes' : '') + '</div>';
   const day = d => { const [a, z] = planRange(d); return '<div class="row" style="display:flex;gap:10px;align-items:center"><button class="chip' + (done[d] ? ' on' : '') + '" data-tog="' + d + '" aria-label="Marcar día ' + (d + 1) + '" style="padding:0;width:44px;justify-content:center;flex:none">' + (done[d] ? '✓' : d + 1) + '</button><div style="flex:1"><div class="ref">Día ' + (d + 1) + (d === t ? ' · hoy' : '') + '</div><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px">' + FLAT.slice(a, z).map((f, i) => { const r = isRead(a + i); return '<button class="ghost" style="min-height:38px;padding:6px 12px' + (r ? ';background:color-mix(in srgb,var(--acc) 12%,transparent);border-color:var(--acc)' : '') + '" data-go="' + (a + i) + '">' + (r ? '✓ ' : '') + esc(shortRef(f.bi, f.ci)) + '</button>'; }).join('') + '</div></div></div>'; };
+  h += mapHtml();
   h += '<div class="grp">Hoy</div>' + day(t);
   h += '<div class="grp">Todos los días</div><div id="allDays"></div><p><button class="ghost" id="morePlan">Mostrar más días</button></p>';
   h += '<p class="fine" style="margin-top:20px">Comenzaste el ' + esc(p.start) + '. <button class="ghost" id="planReset" style="margin-left:6px">Reiniciar plan</button></p>';
@@ -918,6 +1021,7 @@ function renderPlan() {
   $('#planReset').onclick = e => { const btn = e.target; if (btn.dataset.sure) { p.start = null; p.done = {}; G().read = {}; touch('general'); renderPlan(); updateRibbon(); } else { btn.dataset.sure = 1; btn.textContent = '¿Seguro? Toca otra vez'; } };
 }
 $('#planBody').addEventListener('click', e => {
+  const mb = e.target.closest('[data-mapb]'); if (mb) { pickBook = +mb.dataset.mapb; pickT = pickBook >= NT_START ? 'nt' : 'at'; renderPick(); openPanel('#pPick'); return; }
   const g = e.target.closest('[data-go]'); if (g) { const f = FLAT[+g.dataset.go]; go(f.bi, f.ci); return; }
   const tg = e.target.closest('[data-tog]'); if (tg) { const d = +tg.dataset.tog, p = G().plan, on = !p.done[d]; const [a, z] = planRange(d); for (let i = a; i < z; i++) setRead(i, on); syncDay(d); touch('general'); renderPlan(); updateRibbon(); renderDone(); }
 });
@@ -928,6 +1032,7 @@ $('#btnMine').onclick = () => { if (!BIB) return; renderMine(); openPanel('#pMin
 $('#mineSeg').addEventListener('click', e => { const m = e.target.closest('button')?.dataset.m; if (!m) return; mineM = m; renderMine(); });
 function renderMine() {
   document.querySelectorAll('#mineSeg button').forEach(x => x.classList.toggle('on', x.dataset.m === mineM));
+  if (mineM === 'd') { renderDiary(); return; }
   if (mineM === 'c') {
     const marks = G().marks || {}, list = [];
     for (const k of Object.keys(marks)) { const i = k.lastIndexOf('.'), id = k.slice(0, i), cl = k.slice(i + 1); const bi = BIB.books.findIndex(b => b.id === id); if (bi < 0) continue; const ci = BIB.books[bi].chapters.findIndex(c => c.label === cl); if (ci < 0) continue; const c = BIB.books[bi].chapters[ci]; list.push({ bi, ci, ord: bi * 1000 + ci, ref: BIB.books[bi].name.replace(/ \(.*\)/, '') + ' ' + cl, h: (c.verses.find(v => v.h) || {}).h || '', t: c.verses[0] ? c.verses[0].t : '' }); }
@@ -1048,6 +1153,8 @@ $('#impIn').addEventListener('change', async e => {
       if (!/^b_/.test(k) || typeof d !== 'object') continue;
       const bd = (S[k] ||= { h: {}, n: {}, u: 0 });
       for (const [kk, vv] of Object.entries(d.h || {})) if (typeof vv === 'string') { bd.h[kk] = vv; nh++; }
+      bd.nt ||= {}; for (const [kk, vv] of Object.entries(d.nt || {})) if (typeof vv === 'number' && !bd.nt[kk]) bd.nt[kk] = vv;
+      bd.nc ||= {}; for (const [kk, vv] of Object.entries(d.nc || {})) if (typeof vv === 'number' && !bd.nc[kk]) bd.nc[kk] = vv;
       for (const [kk, vv] of Object.entries(d.n || {})) if (typeof vv === 'string') { if (bd.n[kk] && bd.n[kk] !== vv && !bd.n[kk].includes(vv)) bd.n[kk] += '\n\n' + vv; else bd.n[kk] = vv; nn++; }
       touch(k);
     }
@@ -1309,6 +1416,73 @@ $('#plTimer').onclick = () => {
     if (acc > 24) document.body.classList.add('hidebars'); else if (acc < -16) document.body.classList.remove('hidebars');
   }, { passive: true });
 }
+
+// ---------- mapa de tu lectura ----------
+function mapHtml() {
+  const rd = RD(); let tot = 0, all = 0;
+  const tile = (b, i) => { const n = b.chapters.filter(c => rd[b.id + '.' + c.label]).length, T = b.chapters.length, pct = Math.round(n / T * 100); tot += n; all += T;
+    const bg = n ? 'color-mix(in srgb,var(--acc) ' + Math.max(12, pct) + '%,var(--paper2))' : 'var(--paper2)';
+    return '<button data-mapb="' + i + '" style="background:' + bg + (pct >= 55 ? ';color:var(--accInk)' : '') + '" aria-label="' + esc(b.name) + ': ' + n + ' de ' + T + ' capítulos">' + esc(b.abbr) + '<small>' + (pct === 100 ? '✓' : pct + '%') + '</small></button>'; };
+  const at = BIB.books.slice(0, NT_START).map((b, i) => tile(b, i)).join(''), nt = BIB.books.slice(NT_START).map((b, i) => tile(b, i + NT_START)).join('');
+  return '<div class="grp">Mapa de tu lectura · ' + (tot / all * 100 < 10 ? (tot / all * 100).toFixed(1) : Math.round(tot / all * 100)) + '% de la Biblia</div><div class="mapleg"><span><i style="background:var(--paper2)"></i>sin leer</span><span><i style="background:color-mix(in srgb,var(--acc) 40%,var(--paper2))"></i>en avance</span><span><i style="background:var(--acc)"></i>completo</span><span>Toca un libro para ver sus capítulos</span></div><div class="fine" style="margin:6px 2px 2px">Antiguo Testamento</div><div class="map">' + at + '</div><div class="fine" style="margin:6px 2px 2px">Nuevo Testamento</div><div class="map">' + nt + '</div>';
+}
+
+// ---------- mi diario espiritual ----------
+function allNotes() {
+  const out = [];
+  BIB.books.forEach((b, bi) => {
+    const bd = S['b_' + b.id]; if (!bd || !bd.n) return;
+    for (const [k, txt] of Object.entries(bd.n)) {
+      const i = k.lastIndexOf('.'), cl = k.slice(0, i), vn = +k.slice(i + 1), ci = b.chapters.findIndex(c => c.label === cl); if (ci < 0) continue;
+      const v = b.chapters[ci].verses.find(x => x.n === vn);
+      const ed = (bd.nt || {})[k] || 0, cr = (bd.nc || {})[k] || ed;
+      out.push({ bi, ci, vn, ts: cr, ed, note: txt, t: v ? v.t : '', ref: b.name.replace(/ \(.*\)/, '') + ' ' + cl + ':' + vn });
+    }
+  });
+  return out;
+}
+function yearAgo(list) { const now = Date.now(); return (list || allNotes()).filter(o => o.ts && Math.abs(now - o.ts - 365 * 864e5) < 4 * 864e5); }
+function renderDiary() {
+  const list = allNotes().sort((x, y) => y.ts - x.ts);
+  if (!list.length) { $('#mineBody').innerHTML = '<div class="empty">Tu diario se arma con tus notas. Toca un versículo, luego «Nota», y escribe lo que te dice.</div>'; return; }
+  const ya = yearAgo(list);
+  let h = ya.length ? '<div class="yago"><b>Hace un año escribiste</b>' + ya.map(o => '<div style="margin-top:6px"><span class="ref" style="color:var(--acc);font-weight:700;font-size:13px">' + esc(o.ref) + '</span><div>' + esc(o.note) + '</div></div>').join('') + '</div>' : '';
+  let lastM = null, i = 0;
+  for (const o of list) {
+    const m = o.ts ? new Date(o.ts).toLocaleDateString('es-MX', { month: 'long', year: 'numeric' }) : 'Notas anteriores (sin fecha)';
+    if (m !== lastM) { h += '<div class="dmonth">' + esc(m) + '</div>'; lastM = m; }
+    const fmt = ts => new Date(ts).toLocaleDateString('es-MX', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) + ' · ' + new Date(ts).toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit' });
+    const meta = o.ts ? '<div class="ddate">✎ Escrita: ' + esc(fmt(o.ts)) + '</div>' + (o.ed && o.ed - o.ts > 60000 ? '<div class="ddate" style="font-weight:500;opacity:.85">↻ Editada: ' + esc(fmt(o.ed)) + '</div>' : '') : '';
+    h += '<button class="row" data-di="' + i + '">' + meta + '<div class="ref" style="margin-top:6px">' + esc(o.ref) + '</div><div style="font-weight:600;margin:3px 0;white-space:pre-wrap">' + esc(o.note) + '</div><div class="q" style="color:var(--muted);font-size:14.5px">' + esc(o.t.slice(0, 140)) + (o.t.length > 140 ? '…' : '') + '</div></button>';
+    i++;
+  }
+  $('#mineBody').innerHTML = '<div class="fine" style="margin-bottom:6px">' + list.length + ' entrada' + (list.length > 1 ? 's' : '') + ', de la más reciente a la más antigua</div>' + h;
+  $('#mineBody').querySelectorAll('[data-di]').forEach(x => x.onclick = () => { const o = list[+x.dataset.di]; go(o.bi, o.ci, o.vn); });
+}
+
+// ---------- nota del día de Straubinger ----------
+let ND_POOL = null;
+function notaDelDia() {
+  if (!ND_POOL) { ND_POOL = []; BIB.books.forEach((b, bi) => b.chapters.forEach((c, ci) => c.notes.forEach(n => { const t = n.t.replace(/^[\d\s\-–,.sy]+?\.\s/, ''); if (t.length >= 160 && t.length <= 650 && !/^(Véase|Cf\.|Cfr\.)/i.test(t)) ND_POOL.push({ bi, ci, v: n.v, t }); }))); }
+  if (!ND_POOL.length) return null;
+  const [y, m, d] = todayStr().split('-').map(Number), day = Math.floor(Date.UTC(y, m - 1, d) / 864e5);
+  return ND_POOL[(day * 7919) % ND_POOL.length];
+}
+let ND_CUR = null;
+function openNotaDelDia() {
+  const n = notaDelDia(); if (!n) return; ND_CUR = n;
+  const b = BIB.books[n.bi], c = b.chapters[n.ci], v = c.verses.find(x => x.n === n.v);
+  $('#ndRef').textContent = b.name.replace(/ \(.*\)/, '') + ' ' + c.label + ':' + n.v + (v ? ' — «' + v.t.slice(0, 90) + (v.t.length > 90 ? '…' : '') + '»' : '');
+  $('#ndText').textContent = n.t;
+  const ya = yearAgo();
+  $('#ndYear').innerHTML = ya.length ? '<div class="yago"><b>Hace un año escribiste</b>' + ya.slice(0, 2).map(o => '<div style="margin-top:6px"><span style="color:var(--acc);font-weight:700;font-size:13px">' + esc(o.ref) + '</span><div>' + esc(o.note.slice(0, 220)) + (o.note.length > 220 ? '…' : '') + '</div></div>').join('') + '</div>' : '';
+  closeShare(); $('#ndScrim').classList.remove('hide'); $('#ndMenu').classList.remove('hide');
+  G().set.ndSeen = todayStr(); touch('general');
+}
+function closeNd() { $('#ndScrim').classList.add('hide'); $('#ndMenu').classList.add('hide'); }
+$('#ndClose').onclick = closeNd; $('#ndScrim').onclick = closeNd;
+$('#ndGo').onclick = () => { closeNd(); if (!ND_CUR) return; const n = ND_CUR; go(n.bi, n.ci, n.v); setTimeout(() => openSheet(n.v), 450); };
+$('#ndOpen').onclick = () => { closeAll(); openNotaDelDia(); };
 
 // ---------- guardado local ----------
 function scheduleSync() {}
