@@ -108,6 +108,30 @@ main{max-width:680px;margin:0 auto;padding:22px max(20px,env(safe-area-inset-lef
 .chip.on{background:var(--acc);border-color:var(--acc);color:var(--accInk)}
 </style>
 <main id="reader" class="hide"></main>
+<aside id="notePane" class="hide" aria-label="Notas del pasaje"><div class="ngrab" id="nGrab" title="Arrastra para cambiar el tamaño"><i></i></div><div class="nphead" id="npHead"></div><div id="npBody"></div></aside>
+<style>
+.vsel{display:flex;gap:4px;background:var(--paper2);border-radius:12px;padding:3px;margin:0 0 16px;max-width:420px}
+.vsel button{flex:1;min-height:38px;font-size:14px;font-weight:600;color:var(--muted);border-radius:9px}
+.vsel button.on{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.inote{font:400 .8em/1.55 Literata,Georgia,serif;color:var(--ink);background:color-mix(in srgb,var(--acc) 7%,var(--paper2));border-left:3px solid var(--acc);padding:8px 12px;margin:.3em 0 1em;cursor:pointer}
+.inote b{display:block;font:700 11.5px Figtree,sans-serif;color:var(--acc);letter-spacing:.03em;margin-bottom:2px}
+.inote.mine{background:color-mix(in srgb,#3a72c9 10%,var(--paper2));border-left-color:#3a72c9}.inote.mine b{color:#3a72c9}
+.inote .clamp{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}.inote.open .clamp{display:block}
+.inote .more{font:600 13px Figtree,sans-serif;color:var(--acc);padding:4px 0 0;min-height:0}
+.inote.hit{outline:2px solid var(--acc);outline-offset:2px}
+body.estudio .txt .nm{display:none}
+#notePane{position:fixed;left:0;right:0;bottom:calc(57px + env(safe-area-inset-bottom));height:var(--paneH,40vh);z-index:19;background:var(--paper2);border-top:1px solid var(--line);overflow-y:auto;padding:0 max(14px,env(safe-area-inset-right)) 14px max(14px,env(safe-area-inset-left));transition:bottom .25s ease}
+body.hidebars #notePane{bottom:0}
+#notePane .inote{font-size:15px;background:var(--bg)}
+.ngrab{position:sticky;top:0;height:22px;display:grid;place-items:center;cursor:ns-resize;touch-action:none;background:var(--paper2);z-index:1}.ngrab i{width:40px;height:5px;border-radius:4px;background:var(--line)}
+.nphead{font-size:12.5px;font-weight:700;color:var(--muted);margin:0 0 8px}
+body.split main{padding-bottom:calc(var(--paneH,40vh) + 140px)}
+body.split #todayBan{bottom:calc(var(--paneH,40vh) + 68px + env(safe-area-inset-bottom))}
+body.cols main{max-width:1120px}
+.colwrap{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:28px}
+#sideNotes{position:relative;border-left:1px solid var(--line)}
+#sideNotes .inote{position:absolute;left:14px;right:0;margin:0;font-size:14.5px}
+</style>
 
 <style>
 .foot{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--bg);border-top:1px solid var(--line);padding:6px max(12px,env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
@@ -793,14 +817,17 @@ function renderChapter(scrollV) {
   let h = '<div class="chT">' + esc(b.name) + '</div><div class="chSub">' + (b.id === 'sal' ? 'Salmo ' : 'Capítulo ') + esc(c.label) + ' · ' + c.verses.length + ' versículos</div>';
   const mk = (G().marks || {})[b.id + '.' + c.label];
   h += '<div class="chrow" id="chrow"><button class="listen" id="listenBtn"><svg viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z"/></svg>Escuchar capítulo</button><button class="listen' + (mk ? ' on' : '') + '" id="markBtn" aria-pressed="' + (mk ? 'true' : 'false') + '"><svg viewBox="0 0 24 24"><path class="bm" d="M6 3h12v18l-6-4-6 4z"/></svg>' + (mk ? 'Capítulo marcado' : 'Marcar capítulo') + '</button></div>';
+  const VM = viewMode();
+  h += '<div class="vsel" id="viewSel" role="group" aria-label="Vista de lectura">' + [['normal', 'Normal'], ['estudio', 'Estudio'], ['lado', 'Lado a lado']].map(([k, t]) => '<button data-vm="' + k + '" class="' + ((G().set.view || 'normal') === k ? 'on' : '') + '">' + t + '</button>').join('') + '</div>';
   if (cur.c === 0 && b.intro && b.intro.length) h += '<button class="introBtn" id="introOpen"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/></svg>Introducción de Mons. Straubinger a este libro</button>';
-  h += '<div class="txt' + (G().set.vpl ? ' vpl' : '') + '" id="txt"><p>';
+  h += (VM === 'cols' ? '<div class="colwrap" id="colwrap">' : '') + '<div class="txt' + (G().set.vpl ? ' vpl' : '') + '" id="txt"><p>';
   for (const v of c.verses) {
     if (v.h) { const sc = v.h === v.h.toUpperCase() && /[A-ZÁÉÍÓÚ]{3}/.test(v.h); h += '</p><h3' + (sc ? ' class="sc"' : '') + '>' + esc(sc ? v.h.toLowerCase().replace(/^./, m => m.toUpperCase()) : v.h) + '</h3><p>'; }
     const k = key(c.label, v.n), col = bd.h[k];
     h += '<span class="v' + (col ? ' h' + col : '') + '" data-n="' + v.n + '"><sup>' + v.n + '</sup>' + esc(v.t) + (notesBy[v.n] ? '<span class="nm">∗</span>' : '') + (bd.n[k] ? '<span class="um"></span>' : '') + '</span> ';
+    if (VM === 'estudio' && (notesBy[v.n] || bd.n[k])) h += '</p>' + noteCards(c, bd, v.n) + '<p>';
   }
-  h += '</p></div>';
+  h += '</p></div>' + (VM === 'cols' ? '<div id="sideNotes"></div></div>' : '');
   const fi = flatIdx();
   h += '<div class="done" id="doneBox"></div>';
   $('#reader').innerHTML = h;
@@ -819,6 +846,7 @@ function renderChapter(scrollV) {
   if (scrollV) { const el = document.querySelector('.v[data-n="' + scrollV + '"]'); if (el) { el.scrollIntoView({ block: 'center' }); } } else window.scrollTo(0, 0);
   savePos();
   watchScroll();
+  setupView();
 }
 const shortRef = (bi, ci) => BIB.books[bi].abbr + ' ' + BIB.books[bi].chapters[ci].label;
 const flatIdx = () => FLAT.findIndex(f => f.bi === cur.b && f.ci === cur.c);
@@ -845,7 +873,7 @@ let selV = null;
 $('#reader').addEventListener('click', e => {
   const s = e.target.closest('.v'); if (!s) return;
   const n = +s.dataset.n;
-  if (e.target.closest('.nm')) { exitMulti(); openSheet(n); return; }
+  if (e.target.closest('.nm')) { if (focusNote(n)) return; exitMulti(); openSheet(n); return; }
   if (multi) { toggleMulti(n); return; }
   enterMulti(n);
 });
@@ -868,7 +896,8 @@ function closeSheet() {
   clearTimeout(noteT); saveMyNote();
   $('#scrim').classList.add('hide'); $('#sheet').classList.add('hide');
   document.querySelectorAll('.v.sel').forEach(x => x.classList.remove('sel'));
-  selV = null; $('#myNote').value = '';
+  const was = selV; selV = null; $('#myNote').value = '';
+  if (was != null && viewMode() !== 'normal') setTimeout(refreshView, 50);
 }
 $('#scrim').onclick = closeSheet; $('#sDone').onclick = closeSheet;
 $('#sw').addEventListener('click', e => {
@@ -1495,6 +1524,75 @@ function timeHtml() {
 }
 $('#planBody').addEventListener('click', e => { const t = e.target.closest('[data-tl]'); if (!t) return; const [bi, ci] = t.dataset.tl.split('.').map(Number); go(bi, ci); });
 
+// ---------- vistas de lectura: normal, estudio, lado a lado ----------
+const WIDE = matchMedia('(min-width: 1000px), (orientation: landscape) and (min-width: 640px)');
+function viewMode() { const v = G().set.view || 'normal'; return v === 'lado' ? (WIDE.matches ? 'cols' : 'split') : v; }
+WIDE.addEventListener('change', () => { if ((G().set.view || 'normal') === 'lado' && BIB && !$('#reader').classList.contains('hide')) renderChapter(topV); });
+function noteCards(c, bd, n) {
+  let s = ''; const k = key(c.label, n);
+  if (bd.n[k]) s += '<div class="inote mine" data-myn="' + n + '"><b>MI NOTA · v. ' + n + ' ✎</b><div>' + esc(bd.n[k]).replace(/\n/g, '<br>') + '</div></div>';
+  for (const x of c.notes.filter(x => x.v === n)) { const t = x.t.replace(/^([\d\s\-–,.sy]+?\.)\s/, ''); s += '<div class="inote" data-nv="' + n + '"><b>STRAUBINGER · v. ' + esc(x.l) + '</b><div class="clamp">' + linkRefs(t) + '</div>' + (t.length > 240 ? '<button class="more" data-more>Leer más</button>' : '') + '</div>'; }
+  return s;
+}
+function setupView() {
+  const vm = viewMode();
+  document.body.classList.toggle('estudio', vm === 'estudio'); document.body.classList.toggle('split', vm === 'split'); document.body.classList.toggle('cols', vm === 'cols');
+  $('#notePane').classList.toggle('hide', vm !== 'split');
+  document.documentElement.style.setProperty('--paneH', (G().set.paneH || 40) + 'vh');
+  $('#viewSel').onclick = e => { const v = e.target.closest('button')?.dataset.vm; if (!v || v === (G().set.view || 'normal')) return; G().set.view = v; touch('general'); renderChapter(topV); toast(v === 'estudio' ? 'Modo estudio: notas debajo de cada versículo' : v === 'lado' ? (WIDE.matches ? 'Notas a la derecha de su versículo' : 'Notas abajo; cambian al deslizar') : 'Vista normal'); };
+  if (vm === 'split') { PANE.key = ''; updatePane(); }
+  if (vm === 'cols') { placeSide(); document.fonts?.ready?.then(placeSide); }
+}
+function refreshView() { const vm = viewMode(); if (vm === 'split') { PANE.key = ''; updatePane(); } else if (vm === 'cols') placeSide(); else if (vm === 'estudio') { const y = window.scrollY; renderChapter(); window.scrollTo(0, y); } }
+// panel de abajo (vertical)
+const PANE = { key: '', raf: 0 };
+function updatePane() {
+  if (viewMode() !== 'split' || !BIB) return;
+  const b = BIB.books[cur.b], c = b.chapters[cur.c], bd = bookDoc(b.id), top = 70, bot = window.innerHeight - $('#notePane').offsetHeight - 60;
+  let a = null, z = null;
+  for (const el of document.querySelectorAll('#txt .v')) { const r = el.getBoundingClientRect(); if (r.bottom > top && r.top < bot) { const n = +el.dataset.n; if (a == null) a = n; z = n; } else if (a != null && r.top >= bot) break; }
+  if (a == null) { a = z = (c.verses[0] || {}).n; }
+  const k = cur.b + '.' + cur.c + '.' + a + '.' + z; if (k === PANE.key) return; PANE.key = k;
+  let h = ''; for (const v of c.verses) if (v.n >= a && v.n <= z && (c.notes.some(x => x.v === v.n) || bd.n[key(c.label, v.n)])) h += noteCards(c, bd, v.n);
+  $('#npHead').textContent = 'Notas · ' + b.abbr + ' ' + c.label + ', ' + a + (z > a ? '–' + z : '');
+  $('#npBody').innerHTML = h || '<p class="fine">Sin notas en estos versículos. Sigue deslizando.</p>';
+}
+window.addEventListener('scroll', () => { if (viewMode() !== 'split') return; cancelAnimationFrame(PANE.raf); PANE.raf = requestAnimationFrame(updatePane); }, { passive: true });
+// arrastrar para cambiar el tamaño del panel
+{ let y0 = 0, h0 = 0, on = false; const g = $('#nGrab');
+  g.addEventListener('pointerdown', e => { on = true; y0 = e.clientY; h0 = $('#notePane').offsetHeight; g.setPointerCapture(e.pointerId); });
+  g.addEventListener('pointermove', e => { if (!on) return; const vh = Math.min(70, Math.max(20, (h0 + y0 - e.clientY) / window.innerHeight * 100)); document.documentElement.style.setProperty('--paneH', vh.toFixed(1) + 'vh'); });
+  g.addEventListener('pointerup', () => { if (!on) return; on = false; G().set.paneH = Math.round($('#notePane').offsetHeight / window.innerHeight * 100); touch('general'); PANE.key = ''; updatePane(); }); }
+// columna de notas (acostado)
+function placeSide() {
+  const side = $('#sideNotes'), wrap = $('#colwrap'); if (!side || !wrap) return;
+  const b = BIB.books[cur.b], c = b.chapters[cur.c], bd = bookDoc(b.id), wt = wrap.getBoundingClientRect().top;
+  if (!side.dataset.built) { let h = ''; for (const v of c.verses) if (c.notes.some(x => x.v === v.n) || bd.n[key(c.label, v.n)]) h += '<div class="sgrp" data-sv="' + v.n + '">' + noteCards(c, bd, v.n) + '</div>'; side.innerHTML = h; side.dataset.built = 1; }
+  let last = 0;
+  side.querySelectorAll('.sgrp').forEach(gp => { const el = document.querySelector('#txt .v[data-n="' + gp.dataset.sv + '"]'); const want = el ? el.getBoundingClientRect().top - wt : last; let y = Math.max(want, last); gp.querySelectorAll('.inote').forEach(n => { n.style.top = y + 'px'; y += n.offsetHeight + 10; }); last = y + 6; });
+  side.style.minHeight = last + 'px';
+}
+window.addEventListener('resize', () => { if (viewMode() === 'cols') placeSide(); });
+// tocar ∗ en lado a lado: lleva a la nota
+function focusNote(n) {
+  const vm = viewMode(); if (vm !== 'split' && vm !== 'cols') return false;
+  if (vm === 'split') { const b = BIB.books[cur.b], c = b.chapters[cur.c], bd = bookDoc(b.id); $('#npHead').textContent = 'Nota · ' + b.abbr + ' ' + c.label + ', ' + n; $('#npBody').innerHTML = noteCards(c, bd, n); PANE.key = 'f'; $('#notePane').scrollTop = 0; }
+  const t = document.querySelector((vm === 'split' ? '#npBody' : '#sideNotes') + ' [data-nv="' + n + '"]');
+  if (t) { t.classList.add('hit'); setTimeout(() => t.classList.remove('hit'), 1400); if (vm === 'cols') t.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+  return true;
+}
+// clics dentro de las notas (estudio, panel y columna)
+function noteClick(e) {
+  const mb = e.target.closest('[data-more]'); if (mb) { const n = mb.closest('.inote'); n.classList.toggle('open'); mb.textContent = n.classList.contains('open') ? 'Leer menos' : 'Leer más'; if (viewMode() === 'cols') placeSide(); e.stopPropagation(); return; }
+  const a = e.target.closest('a.xref'); const card = e.target.closest('.inote');
+  if (a && card) { const v = +(card.dataset.nv || card.dataset.myn); BACK = { b: cur.b, c: cur.c, v, label: shortRef(cur.b, cur.c) + ':' + v }; go(+a.dataset.b, +a.dataset.c, +a.dataset.v); $('#backTxt').textContent = 'Volver a ' + BACK.label; $('#backPill').classList.remove('hide'); e.stopPropagation(); return; }
+  if (!card) return;
+  if (card.dataset.myn) { openSheet(+card.dataset.myn); setTimeout(() => $('#myNote').focus(), 250); return; }
+  const n = +card.dataset.nv; if (viewMode() !== 'estudio') { const el = document.querySelector('#txt .v[data-n="' + n + '"]'); if (el && viewMode() === 'cols') el.scrollIntoView({ block: 'center', behavior: 'smooth' }); flash(n); }
+}
+$('#reader').addEventListener('click', noteClick, true);
+$('#notePane').addEventListener('click', noteClick);
+
 // ---------- lámpara, gotas, vitrales y medallas ----------
 const LV_STEPS = [7, 30, 100, 150, 200, 250, 365];
 const addDays = (s, n) => { const [y, m, d] = s.split('-').map(Number), t = new Date(y, m - 1, d + n); return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0'); };
@@ -1787,7 +1885,7 @@ $('#shareBtn').onclick = async () => {
 };
 $('#syncDot').textContent = '';
 if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
-const APP_VER = '2026.12.13.2';
+const APP_VER = '2026.12.13.3';
 async function checkUpdate() {
   if (!navigator.onLine || $('#updBan')) return;
   try {
