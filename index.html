@@ -26,6 +26,7 @@
 --fs:19px}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 :root[data-mode=light]{color-scheme:light}:root[data-mode=dark]{color-scheme:dark}
+:root[data-mode=gold]{color-scheme:light;--bg:#fbf6e9;--paper2:#f3e7c6;--ink:#2e2412;--muted:#7a6638;--line:#e6d6a8;--acc:#a8780f;--accInk:#fff}
 :root[data-mode=sepia]{color-scheme:light;--bg:#f4ecd8;--paper2:#eadfc4;--ink:#3a2e20;--muted:#7a6850;--line:#dccfb0;--acc:#8c1c2b;--accInk:#fff}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
@@ -41,6 +42,8 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 header{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line);padding:calc(env(safe-area-inset-top) + 6px) max(12px,env(safe-area-inset-right)) 6px max(12px,env(safe-area-inset-left))}
 .hrow{max-width:760px;margin:0 auto;display:flex;align-items:center;gap:4px}
 .where{flex:1;display:flex;align-items:center;gap:6px;min-height:44px;padding:0 8px;font-weight:700;font-size:18px;text-align:left}
+.where #whereTxt{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.ib.lampb{width:auto;padding:0 6px 0 2px;gap:0;display:flex;font-weight:700;font-size:14px;color:var(--ink)}.lampb span{margin-left:-2px}
+@media (max-width:420px){.hrow .ib{width:38px}.where{padding:0 4px}}
 .where small{font-weight:500;color:var(--muted);font-size:13px}
 .ib{width:44px;height:44px;display:grid;place-items:center;flex:none}
 .ib svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -50,6 +53,7 @@ header{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px s
   <div class="hrow">
     <button class="where" id="whereBtn" aria-label="Elegir libro y capítulo"><span id="whereTxt">Biblia</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m6 9 6 6 6-6"/></svg></button>
     <button class="ib hide" id="btnPlayTop" aria-label="Escuchar desde aquí"><svg viewBox="0 0 24 24" style="fill:var(--acc);stroke:none"><path d="M7 4.5v15l13-7.5z"/></svg></button>
+    <button class="ib lampb" id="btnLamp" aria-label="Mi lámpara"></button>
     <button class="ib" id="btnPlan" aria-label="Plan de lectura"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M8 2v4M16 2v4M3 10h18M8 15l2.5 2.5L16 13"/></svg></button>
     <button class="ib" id="btnMine" aria-label="Mis notas y subrayados"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></svg></button>
     <button class="ib" id="btnSearch" aria-label="Buscar"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></button>
@@ -188,6 +192,11 @@ input[type=range]{flex:1;accent-color:var(--acc);min-height:44px}
   <h3>Lectura</h3>
   <label class="swrow"><span>Un versículo por renglón<br><small class="fine">Cada versículo empieza en línea nueva, con el número grande</small></span><input type="checkbox" class="tg" id="vplTg"></label>
   <label class="swrow"><span>Ocultar barras al leer<br><small class="fine">Al bajar se esconden las barras; al subir un poco, vuelven</small></span><input type="checkbox" class="tg" id="hideTg"></label>
+  <h3>Recordatorio diario</h3>
+  <p class="fine">Agrega a tu calendario un evento diario con alarma para leer. Para quitarlo, borra el evento «Leer la Biblia» en tu calendario (todas las repeticiones).</p>
+  <div class="line"><span>Hora</span><input type="time" id="remTime" value="20:00" style="font:16px Figtree;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--paper2);color:var(--ink)"></div>
+  <div class="line" style="margin-top:10px"><button class="ghost" id="remG">Google Calendar</button><button class="ghost" id="remIcs">Otro calendario</button></div>
+  <label class="swrow" style="margin-top:8px"><span>Aviso en la app<br><small class="fine">Después de las 6 pm, si aún no lees, te recuerda encender tu lámpara</small></span><input type="checkbox" class="tg" id="nudgeTg"></label>
   <h3>Tamaño de letra</h3>
   <div class="line"><span style="font-size:14px">A</span><input type="range" id="fsRange" min="15" max="28" step="1"><span style="font-size:24px">A</span></div>
   <h3>Compartir la app</h3>
@@ -329,6 +338,28 @@ body.hidebars .foot{transform:translateY(110%)}
   <button class="primary" id="ndGo">Leer en contexto</button>
   <button class="ghost" id="ndClose">Cerrar</button>
 </div></div>
+<style>
+.lhero{text-align:center;margin:4px 0 14px}.lnum{font:600 30px Literata,serif;margin-top:2px}
+.lcard{background:var(--paper2);border-radius:14px;padding:12px 14px;margin:0 0 6px}
+.drops{display:flex;gap:4px}.drops i{width:14px;height:18px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;background:var(--line);transform:rotate(0)}.drops i.on{background:#e0a21a}
+.wk{display:flex;gap:4px;margin:10px 0 4px}.wk i{flex:1;height:8px;border-radius:4px;background:var(--line)}.wk i.on{background:var(--acc)}
+.vgal{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.vgal button{display:flex;flex-direction:column;align-items:center;padding:6px 2px;border-radius:12px;background:var(--paper2)}
+.vgal b{font-size:12px;line-height:1.2;text-align:center;margin-top:4px}.vgal small{font-size:11.5px;color:var(--muted)}
+.vsvg{width:100%;height:auto;display:block}.vbig{max-width:300px;margin:6px auto 0}.vt{text-align:center;font:600 22px Literata,serif;margin:10px 0 2px}
+.meds{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.meds div{text-align:center;padding:8px 2px;border-radius:12px;background:var(--paper2);opacity:.38;filter:grayscale(1)}.meds div.on{opacity:1;filter:none}
+.meds span{font-size:26px;display:block}.meds small{font-size:11.5px;line-height:1.2;display:block}
+.celeb{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:62;width:min(92vw,420px);max-height:90vh;overflow:auto;background:var(--bg);border-radius:20px;padding:20px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.35);animation:pop .35s ease-out}
+@keyframes pop{from{transform:translate(-50%,-46%) scale(.92);opacity:0}}
+.celeb h3{font:600 22px Literata,serif;margin:12px 0 6px}.celeb p{font:400 16px/1.55 Literata,serif;color:var(--muted);margin:0 0 14px}.celeb .primary{width:100%}
+.cvit{width:170px;margin:0 auto}.cvit.glow{filter:drop-shadow(0 0 18px rgba(246,211,101,.8))}.cbig{display:grid;place-items:center}
+.fstat{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:4px 0 8px}.fstat b{display:block;font:600 20px Literata,serif}.fstat small{font-size:11.5px;color:var(--muted)}
+</style>
+<div class="panel hide" id="pLamp"><div class="pin">
+  <div class="ph"><h2>Mi lámpara</h2><button class="ib" data-close aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div id="lampBody"></div>
+</div></div>
+<div class="mscrim hide" id="celScrim" style="z-index:61"></div>
+<div class="celeb hide" id="celeb" role="dialog" aria-label="Celebración"><div id="celBody"></div><button class="primary" id="celOk">Amén</button></div>
 <div class="toast hide" id="toast"></div>
 <div class="scrim hide" id="scrim"></div>
 <div class="sheet hide" id="sheet" role="dialog" aria-label="Versículo"><div class="sin">
@@ -745,6 +776,7 @@ function startReader() {
   G().set.firstUse ||= Date.now();
   renderChapter(p && p.v ? p.v : null);
   updateRibbon();
+  lampStartup();
   askPersist();
   if (G().set.ndSeen !== todayStr()) setTimeout(openNotaDelDia, 700);
   $('#bibInfo').textContent = 'Guardado en este dispositivo · ' + (BIB.src === 'crosswire' ? 'Texto CrossWire (dominio público)' : 'Leído de tu PDF') + ' · ' + BIB.books.length + ' libros · ' + FLAT.length + ' capítulos.';
@@ -951,7 +983,7 @@ function renderDone() {
   box.innerHTML = h;
   $('#readChip').onclick = () => {
     const now = !isRead(fi); setRead(fi, now);
-    const completed = syncDay(day); touch('general'); renderDone(); updateRibbon();
+    const completed = syncDay(day); touch('general'); renderDone(); updateRibbon(); onRead(now);
     if (completed) toast('¡Día ' + (day + 1) + ' completado!');
   };
   const nr = $('#nextRead'); if (nr) nr.onclick = () => go(nx.bi, nx.ci);
@@ -1032,7 +1064,7 @@ function renderYearPlan() {
 $('#planBody').addEventListener('click', e => {
   const mb = e.target.closest('[data-mapb]'); if (mb) { pickBook = +mb.dataset.mapb; pickT = pickBook >= NT_START ? 'nt' : 'at'; renderPick(); openPanel('#pPick'); return; }
   const g = e.target.closest('[data-go]'); if (g) { const f = FLAT[+g.dataset.go]; go(f.bi, f.ci); return; }
-  const tg = e.target.closest('[data-tog]'); if (tg) { const d = +tg.dataset.tog, p = G().plan, on = !p.done[d]; const [a, z] = planRange(d); for (let i = a; i < z; i++) setRead(i, on); syncDay(d); touch('general'); renderPlan(); updateRibbon(); renderDone(); }
+  const tg = e.target.closest('[data-tog]'); if (tg) { const d = +tg.dataset.tog, p = G().plan, on = !p.done[d]; const [a, z] = planRange(d); for (let i = a; i < z; i++) setRead(i, on); syncDay(d); touch('general'); onRead(on); renderPlan(); updateRibbon(); renderDone(); }
 });
 
 // ---------- lo mío ----------
@@ -1138,6 +1170,10 @@ function applySettings() {
   $('#fsRange').value = st.fs || 19;
   $('#vplTg').checked = !!st.vpl;
   $('#hideTg').checked = st.hideBars !== false;
+  $('#nudgeTg').checked = st.nudge !== false; $('#remTime').value = st.remTime || '20:00';
+  if ((G().fin || []).length && !$('[data-th=gold]')) $('#themeSeg').insertAdjacentHTML('beforeend', '<button data-th="gold">Dorado</button>');
+  document.querySelectorAll('#themeSeg button').forEach(x => x.classList.toggle('on', x.dataset.th === (st.theme || 'auto')));
+  if (tc && st.theme === 'gold') tc.content = '#fbf6e9';
 }
 $('#btnSet').onclick = () => { applySettings(); openPanel('#pSet'); };
 $('#hideTg').addEventListener('change', e => { G().set.hideBars = e.target.checked; touch('general'); if (!e.target.checked) document.body.classList.remove('hidebars'); });
@@ -1335,9 +1371,10 @@ function topBanner() {
   let h = '';
   if (!BK_DISMISSED && needBackup()) h += '<div class="today warn" id="bkBan"><div><b>Respalda tu avance</b><span>Hace más de 30 días que no exportas tus notas y subrayados.</span></div><button class="ghost" id="bkGo">Exportar</button><button class="x" id="bkX" aria-label="Cerrar">✕</button></div>';
   const p = G().plan, t = planToday();
+  const nudge = G().set.nudge !== false && new Date().getHours() >= 18 && !litToday();
   if (SHOW_TODAY && p.start && t != null && !p.done[t]) {
     const s = dayStats(t), fi = flatIdx();
-    if (!(fi >= s.a && fi < s.z)) h += '<div class="today" id="todayBan"><div><b>Lectura de hoy · Día ' + (t + 1) + '</b><span>' + esc(planLabel(t)) + ' · ' + s.n + ' de ' + s.tot + ' leídos</span></div><button class="primary" id="todayGo">Continuar</button><button class="x" id="todayX" aria-label="Cerrar">✕</button></div>';
+    if (!(fi >= s.a && fi < s.z)) h += '<div class="today" id="todayBan"><div><b>' + (nudge ? 'Aún no enciendes tu lámpara hoy 🪔' : 'Lectura de hoy') + ' · Día ' + (t + 1) + '</b><span>' + esc(planLabel(t)) + ' · ' + s.n + ' de ' + s.tot + ' leídos</span></div><button class="primary" id="todayGo">Continuar</button><button class="x" id="todayX" aria-label="Cerrar">✕</button></div>';
   }
   return h;
 }
@@ -1458,6 +1495,232 @@ function timeHtml() {
 }
 $('#planBody').addEventListener('click', e => { const t = e.target.closest('[data-tl]'); if (!t) return; const [bi, ci] = t.dataset.tl.split('.').map(Number); go(bi, ci); });
 
+// ---------- lámpara, gotas, vitrales y medallas ----------
+const LV_STEPS = [7, 30, 100, 150, 200, 250, 365];
+const addDays = (s, n) => { const [y, m, d] = s.split('-').map(Number), t = new Date(y, m - 1, d + n); return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0'); };
+const LAMP = () => (G().lamp ||= { streak: 0, best: 0, gotas: 0, week: 0, upto: null, earned: 0, saved: 0 });
+const DAYS = () => (G().days ||= {});
+const VDONE = () => (G().vitDone ||= {});
+const FIN = () => (G().fin ||= []);
+const isGold = () => FIN().length > 0;
+function lampEval() {
+  const l = LAMP(), T = todayStr(), y = addDays(T, -1), used = [];
+  if (!l.upto) l.upto = y;
+  const end = DAYS()[T] ? T : y; let d = addDays(l.upto, 1), guard = 0;
+  while (d <= end && guard++ < 3000) {
+    if (DAYS()[d]) { l.streak++; l.week++; if (l.week >= 7) { l.week = 0; if (l.gotas < 4) { l.gotas++; l.earned++; } } }
+    else if (l.streak > 0) { if (l.gotas > 0) { l.gotas--; l.week = 0; l.saved++; used.push(d); } else { l.streak = 0; l.week = 0; } }
+    else l.week = 0;
+    d = addDays(d, 1);
+  }
+  if (end > l.upto) l.upto = end;
+  l.best = Math.max(l.best, l.streak);
+  touch('general');
+  return used;
+}
+const lampLevel = s => LV_STEPS.filter(x => s >= x).length;
+const litToday = () => !!DAYS()[todayStr()];
+function lampSvg(size, streak, lit) {
+  if (isGold()) { // candelabro de 7 brazos
+    const fl = (x, y) => '<path d="M' + x + ' ' + (y - 11) + 'q-4 6 0 9q4 -3 0 -9Z" fill="#ffcf4d"/>';
+    let s = '<svg viewBox="0 0 64 64" width="' + size + '" height="' + size + '" aria-hidden="true"><circle cx="32" cy="26" r="26" fill="#ffd76a" opacity=".22"/>';
+    s += '<g fill="none" stroke="#c99a2e" stroke-width="3" stroke-linecap="round"><path d="M32 22V54M22 54h20"/>';
+    [8, 15, 23].forEach(r => s += '<path d="M' + (32 - r) + ' 22v6a' + r + ' ' + r + ' 0 0 0 ' + (2 * r) + ' 0v-6"/>');
+    s += '</g>'; [9, 17, 24, 32, 40, 47, 55].forEach(x => s += fl(x, 22)); return s + '</svg>';
+  }
+  const lv = lampLevel(streak), on = streak > 0, k = on ? (lit ? 1 : 0.65) : 0;
+  const fh = 9 + lv * 2.2 * k + 4 * k, glow = on ? 10 + lv * 3.2 : 0, op = on ? (lit ? 0.18 + lv * 0.05 : 0.1) : 0;
+  return '<svg viewBox="0 0 64 64" width="' + size + '" height="' + size + '" aria-hidden="true">' +
+    (on ? '<circle cx="40" cy="' + (28 - fh / 3) + '" r="' + glow + '" fill="#ffcf4d" opacity="' + op.toFixed(2) + '"/>' : '') +
+    '<path d="M8 40 Q10 50 30 51 Q48 50 52 40 Q46 36 40 37 L46 33 L50 33 L50 30 L40 30 Q20 30 8 40Z" fill="' + (on ? '#c98a2a' : '#9a8f84') + '" stroke="#5a3c14" stroke-width="2"/>' +
+    '<path d="M22 51 L18 57 H42 L38 51Z" fill="' + (on ? '#a86d1c' : '#8a8077') + '" stroke="#5a3c14" stroke-width="2"/>' +
+    '<path d="M6 40 Q2 36 6 32" fill="none" stroke="#5a3c14" stroke-width="2.4"/>' +
+    (on ? '<path d="M48 31 q-' + (fh * 0.35).toFixed(1) + ' -' + (fh * 0.55).toFixed(1) + ' 0 -' + fh.toFixed(1) + ' q' + (fh * 0.35).toFixed(1) + ' ' + (fh * 0.45).toFixed(1) + ' 0 ' + fh.toFixed(1) + 'Z" fill="' + (lit ? '#ff9d1c' : '#ffbf5a') + '"/><path d="M48 31 q-2 -3 0 -' + (fh * 0.5).toFixed(1) + ' q2 2.5 0 ' + (fh * 0.5).toFixed(1) + 'Z" fill="#fff3b0"/>' : '') + '</svg>';
+}
+function updateLampBtn() { const l = LAMP(); $('#btnLamp').innerHTML = lampSvg(26, l.streak, litToday()) + '<span>' + l.streak + '</span>'; $('#btnLamp').setAttribute('aria-label', 'Mi lámpara: ' + l.streak + ' días'); }
+
+// --- vitrales (diseños originales) ---
+const VL = '#2a211c';
+const vHead = (x, y, r, halo) => (halo ? '<circle cx="' + x + '" cy="' + y + '" r="' + (r + 5) + '" fill="#f2c14e" stroke="' + VL + '" stroke-width="1.5"/>' : '') + '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="#f1d3b3" stroke="' + VL + '" stroke-width="1.5"/>';
+const vRobe = (x, y, w, h, c) => '<path d="M' + x + ' ' + y + ' L' + (x - w / 2) + ' ' + (y + h) + ' L' + (x + w / 2) + ' ' + (y + h) + ' Z" fill="' + c + '" stroke="' + VL + '" stroke-width="1.5"/>';
+const vRays = (x, y, n, r, c) => { let s = ''; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; s += '<line x1="' + x + '" y1="' + y + '" x2="' + (x + r * Math.cos(a)).toFixed(1) + '" y2="' + (y + r * Math.sin(a)).toFixed(1) + '" stroke="' + c + '" stroke-width="3"/>'; } return s; };
+const VGROUPS = [
+  { id: 'crea', n: 'La Creación', g: 'Pentateuco', books: ['gn', 'ex', 'lv', 'nm', 'dt'], bg: '#3f7cc4', m: () => '<path d="M8 115 Q35 95 60 112 T102 105 V152 H8Z" fill="#4c9a4a" stroke="' + VL + '" stroke-width="1.5"/><path d="M8 132 Q30 124 55 132 T102 130 V152 H8Z" fill="#2c6fa8" stroke="' + VL + '" stroke-width="1.5"/>' + vRays(38, 55, 12, 20, '#f2c14e') + '<circle cx="38" cy="55" r="11" fill="#f6d365" stroke="' + VL + '" stroke-width="1.5"/><path d="M78 40 a12 12 0 1 0 10 18 a9 9 0 1 1 -10 -18Z" fill="#f4f0d8" stroke="' + VL + '" stroke-width="1.5"/><rect x="72" y="92" width="5" height="18" fill="#7a4a24"/><circle cx="74" cy="86" r="11" fill="#2f7d3a" stroke="' + VL + '" stroke-width="1.5"/>' },
+  { id: 'arca', n: 'El Arca de la Alianza', g: 'Libros históricos', books: ['jos', 'jue', 'rut', '1sam', '2sam', '1re', '2re', '1cro', '2cro'], bg: '#5b3c8f', m: () => '<rect x="25" y="88" width="60" height="34" fill="#d9a53a" stroke="' + VL + '" stroke-width="1.5"/><rect x="22" y="82" width="66" height="8" fill="#f2c14e" stroke="' + VL + '" stroke-width="1.5"/><path d="M30 82 L45 52 L52 82Z M80 82 L65 52 L58 82Z" fill="#f2c14e" stroke="' + VL + '" stroke-width="1.5"/><rect x="12" y="110" width="86" height="5" fill="#7a4a24" stroke="' + VL + '"/>' + vRays(55, 40, 10, 14, '#f6e7a8') },
+  { id: 'tob', n: 'Tobías y el arcángel Rafael', g: 'Esdras a Macabeos', books: ['esd', 'neh', 'tob', 'jdt', 'est', '1mac', '2mac'], bg: '#1d8a74', m: () => '<path d="M70 70 Q95 60 92 100 Q80 85 72 88Z M70 70 Q50 58 52 96 Q62 84 68 88Z" fill="#e9eef5" stroke="' + VL + '" stroke-width="1.5"/>' + vRobe(72, 72, 30, 62, '#f4f0e4') + vHead(72, 64, 8, true) + vRobe(38, 88, 24, 48, '#b5452e') + vHead(38, 82, 7, false) + '<ellipse cx="34" cy="142" rx="12" ry="5" fill="#9fb4c4" stroke="' + VL + '" stroke-width="1.5"/><path d="M22 142 l-6 -5 v10Z" fill="#9fb4c4" stroke="' + VL + '"/>' },
+  { id: 'dav', n: 'El rey David con el arpa', g: 'Libros sapienciales', books: ['job', 'sal', 'prov', 'ecl', 'cant', 'sab', 'eclo'], bg: '#8b1a2b', m: () => '<path d="M35 140 L35 70 Q60 50 80 75 Q65 100 75 140Z" fill="none" stroke="#f2c14e" stroke-width="6"/><g stroke="#f6e7a8" stroke-width="1.2">' + [42, 49, 56, 63, 70].map(x => '<line x1="' + x + '" y1="' + (66 + Math.abs(x - 58) * 0.3) + '" x2="' + x + '" y2="138"/>').join('') + '</g><path d="M38 40 l6 12 l11 -14 l11 14 l6 -12 v18 h-34Z" fill="#f2c14e" stroke="' + VL + '" stroke-width="1.5"/>' },
+  { id: 'dan', n: 'Daniel en el foso de los leones', g: 'Profetas mayores', books: ['is', 'jer', 'lam', 'bar', 'ez', 'dan'], bg: '#c2871b', m: () => vRobe(55, 72, 28, 66, '#2f5fa0') + vHead(55, 64, 8, true) + '<path d="M50 80 L55 70 L60 80" fill="none" stroke="' + VL + '" stroke-width="2"/>' + [25, 85].map(x => '<circle cx="' + x + '" cy="125" r="15" fill="#b5642a" stroke="' + VL + '" stroke-width="1.5"/><circle cx="' + x + '" cy="125" r="9" fill="#e6b26a" stroke="' + VL + '" stroke-width="1.2"/><circle cx="' + (x - 3) + '" cy="123" r="1.3" fill="' + VL + '"/><circle cx="' + (x + 3) + '" cy="123" r="1.3" fill="' + VL + '"/>').join('') },
+  { id: 'jon', n: 'Jonás y el gran pez', g: 'Profetas menores', books: ['os', 'jl', 'am', 'abd', 'jon', 'miq', 'nah', 'hab', 'sof', 'ag', 'zac', 'mal'], bg: '#2c6fa8', m: () => '<path d="M8 80 Q30 72 55 80 T102 78" fill="none" stroke="#9fd0f0" stroke-width="3"/><ellipse cx="55" cy="115" rx="38" ry="20" fill="#5d8b8f" stroke="' + VL + '" stroke-width="1.5"/><path d="M93 115 l12 -14 v28Z" fill="#5d8b8f" stroke="' + VL + '" stroke-width="1.5"/><path d="M17 112 l18 3 l-18 5" fill="#2c6fa8" stroke="' + VL + '"/><circle cx="32" cy="106" r="2.5" fill="' + VL + '"/>' + vRobe(58, 76, 14, 22, '#c96b3b') + vHead(58, 72, 5, false) },
+  { id: 'fam', n: 'La Sagrada Familia', g: 'Evangelios', books: ['mt', 'mc', 'lc', 'jn'], bg: '#2f5fa0', m: () => '<path d="M55 20 l3 8 l8 0 l-6 5 l2 8 l-7 -5 l-7 5 l2 -8 l-6 -5 l8 0Z" fill="#f6e7a8" stroke="' + VL + '"/>' + vRobe(30, 70, 28, 72, '#8a5a30') + vHead(30, 62, 8, true) + vRobe(80, 70, 28, 72, '#3d7fd0') + vHead(80, 62, 8, true) + '<path d="M66 66 Q80 52 94 66 L98 100 L62 100Z" fill="#3d7fd0" stroke="' + VL + '" stroke-width="1.5"/>' + vRobe(55, 98, 16, 40, '#f4f0e4') + vHead(55, 92, 6, true) },
+  { id: 'pen', n: 'Pentecostés', g: 'Hechos y cartas católicas', books: ['hch', 'sant', '1pe', '2pe', '1jn', '2jn', '3jn', 'jud'], bg: '#a32d2d', m: () => '<path d="M55 30 q-14 -6 -22 4 q12 0 22 6 q10 -6 22 -6 q-8 -10 -22 -4Z" fill="#fff" stroke="' + VL + '" stroke-width="1.5"/>' + vRays(55, 36, 10, 20, '#f6e7a8') + [22, 40, 55, 70, 88].map((x, i) => vHead(x, 108 + (i % 2) * 6, 7, true) + vRobe(x, 116 + (i % 2) * 6, 18, 32, ['#3d7fd0', '#1d8a74', '#8a5a30', '#c2871b', '#5b3c8f'][i]) + '<path d="M' + x + ' ' + (86 + (i % 2) * 6) + ' q-5 7 0 12 q5 -5 0 -12Z" fill="#f08a2a" stroke="' + VL + '"/>').join('') },
+  { id: 'pab', n: 'San Pablo camino a Damasco', g: 'Cartas de San Pablo', books: ['rom', '1cor', '2cor', 'gal', 'ef', 'flp', 'col', '1tes', '2tes', '1tim', '2tim', 'tit', 'flm', 'heb'], bg: '#6c3fa0', m: () => [0, 1, 2, 3, 4].map(i => '<path d="M12 12 L' + (40 + i * 16) + ' 152 L' + (48 + i * 16) + ' 152Z" fill="#f6e7a8" opacity="0.8"/>').join('') + '<path d="M30 138 L80 120 L86 132 L36 150Z" fill="#b5452e" stroke="' + VL + '" stroke-width="1.5"/>' + vHead(26, 140, 7, false) + '<line x1="70" y1="104" x2="96" y2="146" stroke="#d9d9d9" stroke-width="4"/>' },
+  { id: 'cor', n: 'El Cordero y la Jerusalén celestial', g: 'Apocalipsis', books: ['ap'], bg: '#3b6d11', m: () => '<path d="M15 152 V90 h12 v-10 h10 v10 h36 v-10 h10 v10 h12 v62Z" fill="#d9a53a" stroke="' + VL + '" stroke-width="1.5"/><path d="M45 152 V122 a10 10 0 0 1 20 0 V152Z" fill="#f6e7a8" stroke="' + VL + '"/><ellipse cx="52" cy="78" rx="20" ry="11" fill="#fff" stroke="' + VL + '" stroke-width="1.5"/><circle cx="72" cy="70" r="7" fill="#fff" stroke="' + VL + '" stroke-width="1.5"/><line x1="36" y1="88" x2="36" y2="40" stroke="' + VL + '" stroke-width="2"/><path d="M36 40 h18 l-5 6 l5 6 h-18Z" fill="#fff" stroke="' + VL + '"/><path d="M43 42 v8 M39 46 h8" stroke="#a32d2d" stroke-width="2"/>' },
+  { id: 'gdl', n: 'Nuestra Señora de Guadalupe', g: 'Vitral de la constancia', special: 'days', bg: '#7a2a1a', m: () => '<ellipse cx="55" cy="88" rx="34" ry="58" fill="#f2c14e" stroke="' + VL + '" stroke-width="1.5"/>' + Array.from({ length: 22 }, (_, i) => { const a = i / 22 * Math.PI * 2; return '<line x1="' + (55 + 30 * Math.cos(a)).toFixed(1) + '" y1="' + (88 + 52 * Math.sin(a)).toFixed(1) + '" x2="' + (55 + 42 * Math.cos(a)).toFixed(1) + '" y2="' + (88 + 66 * Math.sin(a)).toFixed(1) + '" stroke="#f6d365" stroke-width="2.5"/>'; }).join('') + '<path d="M55 44 Q36 50 34 128 L76 128 Q74 50 55 44Z" fill="#2f8f86" stroke="' + VL + '" stroke-width="1.5"/><path d="M55 58 Q44 64 46 126 L64 126 Q66 64 55 58Z" fill="#e7a3a0" stroke="' + VL + '" stroke-width="1.2"/>' + [[42, 70], [66, 76], [40, 95], [69, 100], [44, 116], [65, 118]].map(([x, y]) => '<circle cx="' + x + '" cy="' + y + '" r="1.8" fill="#f6e7a8"/>').join('') + '<path d="M51 72 L55 82 L59 72" fill="#f1d3b3" stroke="' + VL + '"/>' + vHead(57, 52, 6, false) + '<path d="M36 132 Q55 146 74 132 Q55 138 36 132Z" fill="#2a211c"/><circle cx="55" cy="142" r="5" fill="#f1d3b3" stroke="' + VL + '"/>' },
+  { id: 'pan', n: 'Cristo Pantocrátor', g: 'Vitral final · la Biblia completa', special: 'books', bg: '#8a5a00', m: () => vRays(55, 62, 18, 60, '#f6d365') + '<circle cx="55" cy="62" r="24" fill="#f2c14e" stroke="' + VL + '" stroke-width="1.5"/><path d="M55 38 v48 M31 62 h48" stroke="#a32d2d" stroke-width="3"/>' + vHead(55, 62, 13, false) + '<path d="M20 152 Q20 90 55 82 Q90 90 90 152Z" fill="#a32d2d" stroke="' + VL + '" stroke-width="1.5"/><path d="M45 92 Q55 84 70 100 L60 152 H40Z" fill="#2f5fa0" stroke="' + VL + '"/><rect x="62" y="108" width="20" height="26" fill="#f4f0e4" stroke="' + VL + '"/><path d="M72 112 v18 M66 121 h12" stroke="#a32d2d" stroke-width="1.5"/><path d="M42 100 v-10 M38 94 h8" stroke="#f1d3b3" stroke-width="3"/>' }
+];
+const VARCH = 'M8 152 V58 A47 47 0 0 1 102 58 V152 Z';
+// piezas: lista de booleanos (encendida o no)
+function vPieces(g) {
+  if (g.special === 'days') { const n = Object.keys(DAYS()).length; return Array.from({ length: 365 }, (_, i) => i < n); }
+  if (g.special === 'books') return BIB.books.map(b => b.chapters.every(c => RD()[b.id + '.' + c.label]));
+  const out = []; for (const id of g.books) { const b = BIB.books.find(x => x.id === id); if (b) for (const c of b.chapters) out.push(!!RD()[b.id + '.' + c.label]); } return out;
+}
+const VGRID = {};
+function vGrid(N) { // celdas dentro del arco, en orden revuelto
+  if (VGRID[N]) return VGRID[N];
+  const inArch = (x, y) => y > 152 ? false : y >= 58 ? (x >= 8 && x <= 102) : ((x - 55) ** 2 + (y - 58) ** 2 <= 47 * 47);
+  let best = null;
+  for (let c = 3; c <= 60 && !best; c++) { const w = 94 / c, r = Math.ceil(141 / w), h = 141 / r, cells = []; for (let i = 0; i < r; i++) for (let j = 0; j < c; j++) { const x = 8 + j * w, y = 11 + i * h; if ([[x + w / 2, y + h / 2], [x + 1, y + h - 1], [x + w - 1, y + h - 1], [x + w / 2, y + h - 1]].some(([a, b]) => inArch(a, b))) cells.push([x, y, w, h]); } if (cells.length >= N) best = cells; }
+  let s = N * 7919 + 17; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  for (let i = best.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [best[i], best[j]] = [best[j], best[i]]; }
+  return (VGRID[N] = best);
+}
+let vUid = 0;
+function vSvg(g, pieces, opts = {}) {
+  const id = 'va' + (++vUid), all = opts.full || pieces.every(Boolean), N = pieces.length;
+  let cells = '';
+  if (!all) { const grid = vGrid(N), sw = N > 150 ? 0.35 : 0.6; let holes = '', lines = ''; grid.forEach((c, k) => { const r = 'x="' + c[0].toFixed(2) + '" y="' + c[1].toFixed(2) + '" width="' + c[2].toFixed(2) + '" height="' + c[3].toFixed(2) + '"'; if (pieces[k % N]) holes += '<rect ' + r + ' fill="#000"/>'; lines += '<rect ' + r + ' fill="none" stroke="' + VL + '" stroke-width="' + sw + '"/>'; }); cells = '<mask id="' + id + 'm"><rect width="110" height="160" fill="#fff"/>' + holes + '</mask><rect width="110" height="160" fill="rgba(34,28,24,.74)" mask="url(#' + id + 'm)"/>' + lines; }
+  else cells = '<g stroke="' + VL + '" stroke-width="1" opacity=".4">' + [30, 55, 80, 105, 130].map(y => '<line x1="0" y1="' + y + '" x2="110" y2="' + y + '"/>').join('') + [30, 55, 80].map(x => '<line x1="' + x + '" y1="0" x2="' + x + '" y2="160"/>').join('') + '</g>';
+  const secret = opts.secret ? '<rect x="0" y="0" width="110" height="160" fill="#2a2420"/><text x="55" y="100" text-anchor="middle" font-size="40" fill="#8a7a66" font-family="Literata,serif">?</text>' : '';
+  return '<svg viewBox="0 0 110 160" class="vsvg" role="img" aria-label="' + esc(g.n) + '"><defs><clipPath id="' + id + '"><path d="' + VARCH + '"/></clipPath></defs><path d="' + VARCH + '" fill="' + g.bg + '"/><g clip-path="url(#' + id + ')">' + (opts.secret ? secret : g.m() + cells) + '</g><path d="' + VARCH + '" fill="none" stroke="' + VL + '" stroke-width="4"/>' + (all && !opts.secret ? '<path d="' + VARCH + '" fill="none" stroke="#f6d365" stroke-width="1" opacity=".7"/>' : '') + '</svg>';
+}
+const vDone = id => !!VDONE()[id];
+
+// --- medallas ---
+const MEDALS = [
+  { id: 'pent', n: 'Pentateuco', ic: '📜', ok: () => vDone('crea') },
+  { id: 'hist', n: 'Históricos', ic: '🏛️', ok: () => vDone('arca') && vDone('tob') },
+  { id: 'sap', n: 'Sapienciales', ic: '🎵', ok: () => vDone('dav') },
+  { id: 'prof', n: 'Profetas', ic: '🔥', ok: () => vDone('dan') && vDone('jon') },
+  { id: 'evan', n: 'Evangelios', ic: '✝️', ok: () => vDone('fam') },
+  { id: 'pablo', n: 'Cartas de San Pablo', ic: '✉️', ok: () => vDone('pab') },
+  { id: 'biblia', n: 'Biblia completa', ic: '👑', ok: () => isGold() },
+  { id: 'prud', n: 'Virgen prudente', ic: '💧', ok: () => LAMP().earned > 0, d: 'Tu primera gota de aceite' },
+  { id: 'r7', n: '7 días', ic: '🪔', ok: () => LAMP().best >= 7 },
+  { id: 'r30', n: '30 días', ic: '🪔', ok: () => LAMP().best >= 30 },
+  { id: 'r100', n: '100 días', ic: '🪔', ok: () => LAMP().best >= 100 },
+  { id: 'r365', n: '365 días', ic: '🌟', ok: () => LAMP().best >= 365 }
+];
+const MED = () => (G().medals ||= {});
+
+// --- celebraciones ---
+const CQ = [];
+function celebrate(o) { CQ.push(o); if (CQ.length === 1) showCeleb(); }
+function showCeleb() {
+  const o = CQ[0]; if (!o) return;
+  $('#celBody').innerHTML = (o.art || '') + '<h3>' + esc(o.t) + '</h3>' + (o.p ? '<p>' + o.p + '</p>' : '') + (o.extra || '');
+  $('#celOk').textContent = o.ok || 'Amén';
+  $('#celScrim').classList.remove('hide'); $('#celeb').classList.remove('hide');
+  if (o.bind) o.bind();
+}
+$('#celOk').onclick = () => { $('#celScrim').classList.add('hide'); $('#celeb').classList.add('hide'); CQ.shift(); if (CQ.length) setTimeout(showCeleb, 250); };
+
+// revisa logros; quiet = solo registrar, sin festejar
+function checkAwards(quiet) {
+  const T = todayStr(), V = VDONE();
+  for (const g of VGROUPS) {
+    if (V[g.id] || g.special === 'books') continue;
+    if (vPieces(g).every(Boolean)) { V[g.id] = T; if (!quiet) celebrate({ art: '<div class="cvit">' + vSvg(g, [], { full: true }) + '</div>', t: '¡Completaste un vitral!', p: '<b>' + esc(g.n) + '</b><br>' + esc(g.special === 'days' ? '365 días encendiendo tu lámpara. Gracias por tu fidelidad.' : 'Terminaste: ' + g.g + '.') }); }
+  }
+  if (FLAT.length && FLAT.every((f, i) => isRead(i)) && FIN().length < (G().round || 1)) { FIN().push(T); V.pan = V.pan || T; if (!quiet) finale(); }
+  const M = MED();
+  for (const m of MEDALS) if (!M[m.id] && m.ok()) { M[m.id] = T; if (!quiet && m.id !== 'biblia') toast('Nueva medalla: ' + m.ic + ' ' + m.n); }
+  touch('general');
+}
+// se llama al marcar capítulos como leídos
+function onRead(on) {
+  if (on) { const T = todayStr(), wasLit = litToday(); DAYS()[T] = (DAYS()[T] || 0) + 1; lampEval(); if (!wasLit) { const l = LAMP(); toast('🪔 Lámpara encendida · ' + l.streak + (l.streak === 1 ? ' día' : ' días')); } }
+  checkAwards(false); updateLampBtn();
+}
+function lampStartup() {
+  const used = lampEval(); checkAwards(true); updateLampBtn();
+  if (used.length) { const l = LAMP(); celebrate({ art: '<div class="cbig">' + lampSvg(96, l.streak, false) + '</div>', t: used.length === 1 ? 'Usaste 1 gota de aceite' : 'Usaste ' + used.length + ' gotas de aceite', p: 'Tu lámpara sigue encendida: ' + l.streak + ' días. Te quedan ' + l.gotas + ' de 4 gotas.' }); }
+  const T = todayStr();
+  if (T.slice(5) === '12-12' && G().set.gdlYear !== T.slice(0, 4)) { G().set.gdlYear = T.slice(0, 4); touch('general'); const g = VGROUPS.find(x => x.id === 'gdl'); celebrate({ art: '<div class="cvit">' + vSvg(g, [], { full: true }) + '</div>', t: 'Feliz día de Nuestra Señora de Guadalupe', p: '«¿No estoy yo aquí, que soy tu madre?»<br>Que ella te acompañe en tu lectura de hoy.' }); }
+}
+$('#btnLamp').onclick = () => { if (!BIB) return; vSel = null; renderLamp(); openPanel('#pLamp'); };
+let vSel = null;
+function renderLamp() {
+  const l = LAMP(), lit = litToday(), wk = Math.min(7, l.week);
+  if (vSel) {
+    const g = VGROUPS.find(x => x.id === vSel), p = vPieces(g), n = p.filter(Boolean).length, secret = g.special === 'books' && !vDone('pan');
+    let h = '<button class="row" id="vBack"><b>‹ Galería</b></button><div class="vbig">' + vSvg(g, p, { full: vDone(g.id), secret }) + '</div>';
+    h += '<h3 class="vt">' + esc(secret ? 'Vitral secreto' : g.n) + '</h3><div class="fine" style="text-align:center">' + esc(g.g) + '</div>';
+    h += '<div class="bar"><i style="width:' + (n / p.length * 100) + '%"></i></div><div class="fine" style="text-align:center">' + (g.special === 'days' ? n + ' de 365 días con la lámpara encendida' : g.special === 'books' ? (secret ? 'Se revela al terminar los 73 libros · ' + n + ' de 73' : '73 libros') : n + ' de ' + p.length + ' capítulos') + (vDone(g.id) ? ' · ✓ completado el ' + esc(VDONE()[g.id]) : '') + '</div>';
+    h += '<p class="fine" style="text-align:center;margin-top:10px">' + (g.special === 'days' ? 'Cada día que lees se enciende una pieza, aunque no sean días seguidos.' : g.special === 'books' ? 'El último vitral: Cristo, centro de toda la Escritura.' : 'Cada pieza es un capítulo. Se enciende al marcarlo como leído.') + '</p>';
+    $('#lampBody').innerHTML = h; $('#vBack').onclick = () => { vSel = null; renderLamp(); }; return;
+  }
+  let h = '<div class="lhero">' + lampSvg(110, l.streak, lit) + '<div class="lnum">' + l.streak + (l.streak === 1 ? ' día' : ' días') + '</div><div class="fine">' + (isGold() ? 'Candelabro de oro · ' : '') + (l.streak ? (lit ? 'Encendiste tu lámpara hoy' : 'Aún no la enciendes hoy: lee un capítulo') : 'Marca un capítulo como leído para encenderla') + ' · Mejor racha: ' + l.best + '</div></div>';
+  h += '<div class="lcard"><div style="display:flex;align-items:center"><b style="flex:1">Gotas de aceite</b><span class="drops">' + [0, 1, 2, 3].map(i => '<i class="' + (i < l.gotas ? 'on' : '') + '"></i>').join('') + '</span></div><div class="fine">' + l.gotas + ' de 4 · cada una salva un día sin lectura</div><div class="wk">' + [0, 1, 2, 3, 4, 5, 6].map(i => '<i class="' + (i < wk ? 'on' : '') + '"></i>').join('') + '</div><div class="fine">Semana perfecta: ' + wk + ' de 7 días' + (l.gotas >= 4 ? ' · ya tienes el máximo de gotas' : ' · al completarla ganas una gota') + '</div></div>';
+  h += '<div class="grp">Galería de vitrales · ' + VGROUPS.filter(g => vDone(g.id)).length + ' de ' + VGROUPS.length + '</div><div class="vgal">' + VGROUPS.map(g => { const p = vPieces(g), n = p.filter(Boolean).length, secret = g.special === 'books' && !vDone('pan'); return '<button data-vit="' + g.id + '">' + vSvg(g, p, { full: vDone(g.id), secret }) + '<b>' + esc(secret ? 'Secreto' : g.n.replace(/^(El|La) /, '')) + '</b><small>' + (vDone(g.id) ? '✓ completo' : Math.round(n / p.length * 100) + '%') + '</small></button>'; }).join('') + '</div>';
+  const M = MED();
+  h += '<div class="grp">Medallas · ' + MEDALS.filter(m => M[m.id]).length + ' de ' + MEDALS.length + '</div><div class="meds">' + MEDALS.map(m => '<div class="' + (M[m.id] ? 'on' : '') + '"><span>' + m.ic + '</span><small>' + esc(m.n) + (m.id === 'biblia' && FIN().length > 1 ? ' ×' + FIN().length : '') + '</small></div>').join('') + '</div>';
+  if (isGold()) h += '<p style="margin-top:18px"><button class="ghost" id="finAgain">Ver mi celebración de la Biblia completa</button></p>';
+  $('#lampBody').innerHTML = h;
+  $('#lampBody').querySelectorAll('[data-vit]').forEach(b => b.onclick = () => { vSel = b.dataset.vit; renderLamp(); $('#pLamp').scrollTop = 0; });
+  const fa = $('#finAgain'); if (fa) fa.onclick = () => finale();
+}
+
+// --- Biblia completa ---
+function finStats() {
+  const T = todayStr(), keys = Object.keys(DAYS()).sort(), start = G().plan.start || keys[0] || T;
+  let notes = 0, topB = null, topN = 0;
+  BIB.books.forEach(b => { const bd = S['b_' + b.id]; if (!bd) return; notes += Object.keys(bd.n || {}).length; const hn = Object.keys(bd.h || {}).length; if (hn > topN) { topN = hn; topB = b; } });
+  return { start, end: FIN()[FIN().length - 1] || T, days: dayDiff(start, FIN()[FIN().length - 1] || T) + 1, best: LAMP().best, notes, topB: topB ? topB.name.replace(/ \(.*\)/, '') : null, round: FIN().length };
+}
+function finale() {
+  const s = finStats(), g = VGROUPS.find(x => x.id === 'pan');
+  if (!G().set.goldOffered) { G().set.goldOffered = 1; touch('general'); }
+  celebrate({
+    art: '<div class="cvit glow">' + vSvg(g, [], { full: true }) + '</div>', t: s.round > 1 ? '¡Terminaste la Biblia por ' + s.round + 'ª vez!' : '¡Leíste la Sagrada Biblia completa!', ok: 'Cerrar',
+    p: '«Antorcha para mis pies es tu palabra, y luz para mi senda» (Sal 118, 105)',
+    extra: '<div class="fstat"><div><b>' + s.days + '</b><small>días</small></div><div><b>1,334</b><small>capítulos</small></div><div><b>' + s.best + '</b><small>mejor racha</small></div><div><b>' + s.notes + '</b><small>notas</small></div></div><div class="fine" style="margin:6px 0 12px">Del ' + esc(s.start) + ' al ' + esc(s.end) + (s.topB ? ' · Libro con más subrayados: ' + esc(s.topB) : '') + '<br>Tu lámpara ahora es un candelabro de oro y ganaste el tema <b>Dorado</b> (Ajustes → Tema).</div><input type="text" id="finName" placeholder="Tu nombre para el diploma" maxlength="40" style="width:100%;font:16px Figtree;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--paper2);color:var(--ink)"><div class="line" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="primary" id="finDip">Compartir diploma</button><button class="ghost" id="finNew">Comenzar de nuevo</button></div>',
+    bind: () => {
+      $('#finName').value = G().set.dipName || '';
+      $('#finDip').onclick = () => { G().set.dipName = $('#finName').value.trim(); touch('general'); diploma(G().set.dipName, s); };
+      $('#finNew').onclick = e => { const b = e.target; if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = '¿Seguro? Se reinicia tu avance de capítulos (tus notas se quedan)'; return; } G().round = FIN().length + 1; G().read = {}; G().plan = { start: todayStr(), done: {} }; touch('general'); $('#celOk').click(); updateRibbon(); renderChapter(topV); toast('¡Comienza tu vuelta ' + G().round + '!'); };
+    }
+  });
+}
+async function diploma(name, s) {
+  toast('Creando diploma…');
+  try { await Promise.all([document.fonts.load('400 48px Literata'), document.fonts.load('600 40px Figtree')]); } catch {}
+  const W = 1080, H = 1350, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d');
+  x.fillStyle = '#fbf6e9'; x.fillRect(0, 0, W, H);
+  x.strokeStyle = '#c99a2e'; x.lineWidth = 10; x.strokeRect(40, 40, W - 80, H - 80); x.lineWidth = 2; x.strokeRect(62, 62, W - 124, H - 124);
+  const g = VGROUPS.find(v => v.id === 'pan'), img = new Image();
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(vSvg(g, [], { full: true }).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="330" height="480" '));
+  await new Promise(r => { img.onload = r; img.onerror = r; });
+  try { x.drawImage(img, (W - 330) / 2, 110, 330, 480); } catch {}
+  x.textAlign = 'center'; x.fillStyle = '#8a6514'; x.font = '600 34px Figtree, sans-serif'; x.fillText('LEÍ LA SAGRADA BIBLIA COMPLETA', W / 2, 668);
+  x.fillStyle = '#2e2412'; x.font = '400 72px Literata, Georgia, serif'; x.fillText(name || 'Lector de la Palabra', W / 2, 770);
+  x.fillStyle = '#5a4a2a'; x.font = '400 34px Literata, Georgia, serif';
+  x.fillText('73 libros · 1,334 capítulos · ' + s.days + (s.days === 1 ? ' día' : ' días'), W / 2, 850);
+  x.fillText('Del ' + s.start + ' al ' + s.end + (s.round > 1 ? ' · vuelta ' + s.round : ''), W / 2, 902);
+  x.font = 'italic 400 32px Literata, Georgia, serif'; x.fillText('«Antorcha para mis pies es tu palabra,', W / 2, 1010); x.fillText('y luz para mi senda» (Sal 118, 105)', W / 2, 1056);
+  x.fillStyle = '#8a6514'; x.font = '400 26px Figtree, sans-serif'; x.fillText('Sagrada Biblia · trad. Mons. Juan Straubinger', W / 2, 1200);
+  const blob = await new Promise(r => cv.toBlob(r, 'image/png')), file = new File([blob], 'diploma-biblia.png', { type: 'image/png' });
+  try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file] }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  const u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = 'diploma-biblia.png'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 5000); toast('Diploma guardado en Descargas');
+}
+
+// --- recordatorios ---
+function remTime() { return $('#remTime').value || '20:00'; }
+$('#remG').onclick = () => {
+  const [hh, mm] = remTime().split(':'), d = todayStr().replace(/-/g, ''), e = new Date(2000, 0, 1, +hh, +mm + 15), tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Monterrey';
+  const t2 = String(e.getHours()).padStart(2, '0') + String(e.getMinutes()).padStart(2, '0');
+  const url = 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent('Leer la Biblia 🪔') + '&details=' + encodeURIComponent('Enciende tu lámpara hoy.\n«Antorcha para mis pies es tu palabra, y luz para mi senda» (Sal 118, 105)\n' + location.href) + '&dates=' + d + 'T' + hh + mm + '00/' + d + 'T' + t2 + '00&ctz=' + encodeURIComponent(tz) + '&recur=' + encodeURIComponent('RRULE:FREQ=DAILY');
+  G().set.remTime = remTime(); touch('general'); window.open(url, '_blank');
+};
+$('#remIcs').onclick = () => {
+  const [hh, mm] = remTime().split(':'), d = todayStr().replace(/-/g, ''), now = new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z';
+  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Biblia Straubinger//ES', 'BEGIN:VEVENT', 'UID:biblia-' + Date.now() + '@app', 'DTSTAMP:' + now, 'DTSTART:' + d + 'T' + hh + mm + '00', 'DURATION:PT15M', 'RRULE:FREQ=DAILY', 'SUMMARY:Leer la Biblia 🪔', 'DESCRIPTION:Enciende tu lámpara hoy. «Antorcha para mis pies es tu palabra\\, y luz para mi senda» (Sal 118\\, 105)', 'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Leer la Biblia', 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+  G().set.remTime = remTime(); touch('general');
+  const u = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' })), a = document.createElement('a'); a.href = u; a.download = 'recordatorio-biblia.ics'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 5000);
+  toast('Abre el archivo descargado para agregarlo a tu calendario');
+};
+$('#nudgeTg').addEventListener('change', e => { G().set.nudge = e.target.checked; touch('general'); });
+
 // ---------- mi diario espiritual ----------
 function allNotes() {
   const out = [];
@@ -1524,7 +1787,7 @@ $('#shareBtn').onclick = async () => {
 };
 $('#syncDot').textContent = '';
 if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
-const APP_VER = '2026.12.13';
+const APP_VER = '2026.12.13.2';
 async function checkUpdate() {
   if (!navigator.onLine || $('#updBan')) return;
   try {
