@@ -1353,12 +1353,13 @@ function speakFrom(n) { const c = BIB.books[cur.b].chapters[cur.c]; const i = Ma
 function speakList(ns) { SP.whole = false; startSpeech(ns); }
 async function startSpeech(ns) {
   if (!usePiper() && !('speechSynthesis' in window)) { toast('Tu navegador no permite lectura en voz alta'); return; }
-  closeSheet(); try { speechSynthesis.cancel(); } catch {} AU.pause();
+  closeSheet(); try { speechSynthesis.cancel(); } catch {} AU.pause(); if (usePiper()) { pStop(); pPrime(); }
   SP.list = ns; SP.idx = 0; SP.on = true;
   document.body.classList.add('playing'); $('#player').classList.remove('hide'); $('#btnPlayTop').classList.add('hide');
   $('#plRate').textContent = (G().set.rate || 1).toString().replace('.', ',') + '×';
+  if (usePiper()) { $('#plPlay').innerHTML = ICON_PAUSE; $('#plPlay').setAttribute('aria-label', 'Pausar'); pStart(cur.b, cur.c, ns); }
   try { if ('wakeLock' in navigator && !SP.lock) { SP.lock = await navigator.wakeLock.request('screen'); SP.lock.addEventListener('release', () => SP.lock = null); } } catch {}
-  speakNext();
+  if (!usePiper()) speakNext();
 }
 function speakNext() {
   document.querySelectorAll('.v.spk').forEach(x => x.classList.remove('spk'));
@@ -1375,7 +1376,6 @@ function speakNext() {
   const el = document.querySelector('.v[data-n="' + n + '"]');
   if (el) { el.classList.add('spk'); el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
   $('#plRef').textContent = b.abbr + ' ' + c.label + ':' + n;
-  if (usePiper()) { piperPlay(b, c, n); return; }
   const u = new SpeechSynthesisUtterance(v.t);
   u.lang = 'es-MX'; const vo = esVoice(); if (vo) u.voice = vo; u.rate = G().set.rate || 1;
   u.onend = () => { if (SP.cur === u && SP.on) { SP.idx++; speakNext(); } };
@@ -1384,18 +1384,19 @@ function speakNext() {
 }
 function stopSpeech() {
   if (!SP.on && $('#player').classList.contains('hide')) return;
-  SP.on = false; SP.cur = null; try { speechSynthesis.cancel(); } catch {} AU.pause(); SP.tok = (SP.tok || 0) + 1; SP.audK = null;
+  SP.on = false; SP.cur = null; try { speechSynthesis.cancel(); } catch {} AU.pause(); pStop();
   try { navigator.mediaSession.playbackState = 'none'; } catch {}
   document.body.classList.remove('playing'); $('#player').classList.add('hide');
   const cr = $('#chrow'); if (cr) { const r = cr.getBoundingClientRect(); $('#btnPlayTop').classList.toggle('hide', r.bottom > 70); }
   document.querySelectorAll('.v.spk').forEach(x => x.classList.remove('spk'));
   if (SP.lock) { SP.lock.release().catch(() => {}); SP.lock = null; }
 }
-function spPause() { SP.on = false; SP.cur = null; try { speechSynthesis.cancel(); } catch {} AU.pause(); speakNext(); }
-function spResume() { SP.on = true; if (usePiper() && SP.audK && SP.audK === cur.b + '.' + cur.c + '.' + SP.list[SP.idx] && AU.src) { $('#plPlay').innerHTML = ICON_PAUSE; $('#plPlay').setAttribute('aria-label', 'Pausar'); const el = document.querySelector('.v[data-n="' + SP.list[SP.idx] + '"]'); if (el) el.classList.add('spk'); AU.play().catch(() => speakNext()); } else speakNext(); }
+function plIcon() { $('#plPlay').innerHTML = SP.on ? ICON_PAUSE : ICON_PLAY; $('#plPlay').setAttribute('aria-label', SP.on ? 'Pausar' : 'Continuar'); }
+function spPause() { if (PZ.ctx && PZ.items.length) { SP.on = false; PZ.items.forEach(it => clearTimeout(it.tm)); PZ.ctx.suspend(); PZ.ka.pause(); plIcon(); try { navigator.mediaSession.playbackState = 'paused'; } catch {} return; } SP.on = false; SP.cur = null; try { speechSynthesis.cancel(); } catch {} speakNext(); }
+function spResume() { if (PZ.ctx && PZ.items.length) { SP.on = true; const tk = PZ.tok; PZ.ctx.resume().then(() => PZ.items.forEach(it => { if (it.start > PZ.ctx.currentTime) it.tm = setTimeout(() => pOnStart(it, tk), (it.start - PZ.ctx.currentTime) * 1000); })); PZ.ka.play().catch(() => {}); plIcon(); try { navigator.mediaSession.playbackState = 'playing'; } catch {} pPump(PZ.tok); return; } SP.on = true; if (usePiper()) { pPrime(); pStart(cur.b, cur.c, SP.list.slice(SP.idx)); plIcon(); return; } speakNext(); }
 $('#plPlay').onclick = () => { if (SP.on) spPause(); else spResume(); };
 $('#plStop').onclick = stopSpeech;
-$('#plRate').onclick = () => { const r = G().set.rate || 1, nr = RATES[(RATES.indexOf(r) + 1) % RATES.length]; G().set.rate = nr; touch('general'); $('#plRate').textContent = String(nr).replace('.', ',') + '×'; if (SP.on) { if (usePiper()) AU.playbackRate = nr; else { SP.cur = null; speechSynthesis.cancel(); speakNext(); } } };
+$('#plRate').onclick = () => { const r = G().set.rate || 1, nr = RATES[(RATES.indexOf(r) + 1) % RATES.length]; G().set.rate = nr; touch('general'); $('#plRate').textContent = String(nr).replace('.', ',') + '×'; if (SP.on && !usePiper()) { SP.cur = null; speechSynthesis.cancel(); speakNext(); } };
 $('#spkBtn').onclick = () => speakFrom(selV);
 document.addEventListener('visibilitychange', async () => { if (!document.hidden && SP.on && 'wakeLock' in navigator && !SP.lock) { try { SP.lock = await navigator.wakeLock.request('screen'); } catch {} } });
 
@@ -1539,36 +1540,81 @@ const AU = new Audio(); AU.preload = 'auto'; try { AU.preservesPitch = true; } c
 const VOZ = { mod: null, q: new Map(), chain: Promise.resolve(), fail: false, url: null };
 const usePiper = () => G().set.voice === 'piper' && !VOZ.fail;
 const vozMod = async () => VOZ.mod || (VOZ.mod = await import('./voz.mjs'));
+// genera (en fila, uno a la vez) el audio de un versículo
 function vozGen(bi, ci, n) {
-  const k = bi + '.' + ci + '.' + n;
+  const rate = G().set.rate || 1, k = bi + '.' + ci + '.' + n + '@' + rate;
   if (!VOZ.q.has(k)) {
     const v = BIB.books[bi].chapters[ci].verses.find(x => x.n === n);
-    const pr = VOZ.chain.then(async () => (await vozMod()).speak(v ? v.t : ''));
+    const pr = VOZ.chain.then(async () => (await vozMod()).synth(v ? v.t : '', rate));
     VOZ.chain = pr.catch(() => {}); VOZ.q.set(k, pr);
-    if (VOZ.q.size > 14) VOZ.q.delete(VOZ.q.keys().next().value);
+    if (VOZ.q.size > 16) VOZ.q.delete(VOZ.q.keys().next().value);
   }
   return VOZ.q.get(k);
 }
-function piperPlay(b, c, n) {
-  const tok = SP.tok = (SP.tok || 0) + 1, k = cur.b + '.' + cur.c + '.' + n;
-  if (!VOZ.q.has(k)) $('#plRef').textContent = b.abbr + ' ' + c.label + ':' + n + ' · preparando…';
-  vozGen(cur.b, cur.c, n).then(blob => {
-    if (SP.tok !== tok || !SP.on) return;
-    $('#plRef').textContent = b.abbr + ' ' + c.label + ':' + n;
-    if (VOZ.url) URL.revokeObjectURL(VOZ.url);
-    VOZ.url = URL.createObjectURL(blob); AU.src = VOZ.url; AU.playbackRate = G().set.rate || 1; SP.audK = k;
-    AU.play().catch(() => { toast('Toca ▶ para continuar'); SP.on = false; speakNext(); });
-    try { navigator.mediaSession.metadata = new MediaMetadata({ title: b.name.replace(/ \(.*\)/, '') + ' ' + c.label + ':' + n, artist: 'Sagrada Biblia · Straubinger', artwork: [{ src: 'icon-512.png', sizes: '512x512', type: 'image/png' }] }); navigator.mediaSession.playbackState = 'playing'; } catch {}
-    for (let j = 1; j <= 3; j++) { const m = SP.list[SP.idx + j]; if (m != null) vozGen(cur.b, cur.c, m); }
-  }).catch(e => { if (SP.tok !== tok) return; console.error(e); VOZ.fail = true; toast('La voz natural no pudo iniciar; uso la voz del celular'); speakNext(); });
+// Reproductor continuo: un solo canal de audio, versículos encadenados sin huecos
+const GAP = 0.3; // pausa natural entre versículos (segundos)
+const PZ = { ctx: null, ka: null, tok: 0, items: [], next: 0, pos: null, pumping: false, ended: false };
+function silentWav(sec) { const sr = 8000, n = sr * sec, b = new DataView(new ArrayBuffer(44 + n * 2)), w = (o, t) => [...t].forEach((ch, i) => b.setUint8(o + i, ch.charCodeAt(0))); w(0, 'RIFF'); b.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt '); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 1, true); b.setUint32(24, sr, true); b.setUint32(28, sr * 2, true); b.setUint16(32, 2, true); b.setUint16(34, 16, true); w(36, 'data'); b.setUint32(40, n * 2, true); return URL.createObjectURL(new Blob([b.buffer], { type: 'audio/wav' })); }
+function pPrime() { // se llama con el toque del usuario
+  if (!PZ.ctx) { PZ.ctx = new (window.AudioContext || window.webkitAudioContext)(); PZ.ka = new Audio(silentWav(2)); PZ.ka.loop = true; }
+  PZ.ctx.resume().catch(() => {}); PZ.ka.play().catch(() => {});
 }
-AU.onended = () => { if (SP.on && usePiper()) { SP.idx++; speakNext(); } };
+function pStop() {
+  PZ.tok++; PZ.items.forEach(it => { try { it.src.stop(); } catch {} clearTimeout(it.tm); }); PZ.items = []; PZ.pos = null; PZ.ended = false; clearTimeout(PZ.endTm);
+  if (PZ.ka) PZ.ka.pause();
+}
+function pStart(bi, ci, ns) { PZ.tok++; PZ.items = []; PZ.next = 0; PZ.ended = false; PZ.pos = { bi, ci, list: ns, i: 0 }; const b = BIB.books[bi], c = b.chapters[ci]; $('#plRef').textContent = b.abbr + ' ' + c.label + ':' + ns[0] + ' · preparando…'; pPump(PZ.tok); }
+function pNextItem() {
+  const p = PZ.pos; if (!p) return null;
+  if (p.i >= p.list.length) {
+    if (!SP.whole) return null;
+    let fi = FLAT.findIndex(f => f.bi === p.bi && f.ci === p.ci); const f = FLAT[fi + 1]; if (!f) return null;
+    PZ.pos = { bi: f.bi, ci: f.ci, list: BIB.books[f.bi].chapters[f.ci].verses.map(v => v.n), i: 0 }; return pNextItem();
+  }
+  const it = { bi: p.bi, ci: p.ci, n: p.list[p.i], i: p.i }; p.i++;
+  // prepara por adelantado los siguientes (incluido el inicio del próximo capítulo)
+  return it;
+}
+async function pPump(tok) {
+  if (PZ.pumping) return; PZ.pumping = true;
+  try {
+    while (tok === PZ.tok && SP.on) {
+      const ctx = PZ.ctx, ahead = PZ.items.filter(x => x.end > ctx.currentTime).length;
+      if (ahead >= 3) break;
+      const it = pNextItem();
+      if (!it) { if (!PZ.ended) { PZ.ended = true; const last = PZ.items[PZ.items.length - 1]; const ms = last ? Math.max(0, (last.end - ctx.currentTime) * 1000) : 0; PZ.endTm = setTimeout(() => { if (tok === PZ.tok) { stopSpeech(); toast('Lectura terminada'); } }, ms + 300); } break; }
+      // pide en paralelo los 2 siguientes para que estén listos a tiempo
+      const look = PZ.pos && PZ.pos.list.slice(PZ.pos.i, PZ.pos.i + 2); if (look) look.forEach(m => vozGen(PZ.pos.bi, PZ.pos.ci, m));
+      const r = await vozGen(it.bi, it.ci, it.n);
+      if (tok !== PZ.tok) return;
+      const buf = ctx.createBuffer(1, r.pcm.length, r.sr); buf.copyToChannel(r.pcm, 0);
+      const src = ctx.createBufferSource(); src.buffer = buf; src.connect(ctx.destination);
+      const start = Math.max(PZ.next, ctx.currentTime + 0.05); src.start(start);
+      it.src = src; it.start = start; it.end = start + buf.duration; PZ.next = it.end + GAP;
+      it.tm = setTimeout(() => pOnStart(it, tok), Math.max(0, (start - ctx.currentTime) * 1000));
+      src.onended = () => { if (tok === PZ.tok) pPump(tok); };
+      PZ.items.push(it); if (PZ.items.length > 8) PZ.items.shift();
+    }
+  } catch (e) { console.error(e); if (tok === PZ.tok) { VOZ.fail = true; pStop(); toast('La voz natural no pudo continuar; uso la voz del celular'); speakNext(); } }
+  finally { PZ.pumping = false; }
+}
+function pOnStart(it, tok) {
+  if (tok !== PZ.tok) return;
+  if (it.bi !== cur.b || it.ci !== cur.c) { SP.keep = true; go(it.bi, it.ci); SP.keep = false; SP.list = BIB.books[it.bi].chapters[it.ci].verses.map(v => v.n); }
+  SP.idx = Math.max(0, SP.list.indexOf(it.n));
+  document.querySelectorAll('.v.spk').forEach(x => x.classList.remove('spk'));
+  const el = document.querySelector('.v[data-n="' + it.n + '"]'); if (el) { el.classList.add('spk'); if (!document.hidden) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+  const b = BIB.books[it.bi], c = b.chapters[it.ci]; $('#plRef').textContent = b.abbr + ' ' + c.label + ':' + it.n;
+  try { navigator.mediaSession.metadata = new MediaMetadata({ title: b.name.replace(/ \(.*\)/, '') + ' ' + c.label + ':' + it.n, artist: 'Sagrada Biblia · Straubinger', artwork: [{ src: 'icon-512.png', sizes: '512x512', type: 'image/png' }] }); navigator.mediaSession.playbackState = 'playing'; } catch {}
+  pPump(tok);
+}
+function pJump(d) { if (!SP.on || !PZ.ctx) return; const c = BIB.books[cur.b].chapters[cur.c], i = Math.min(c.verses.length - 1, Math.max(0, SP.idx + d)); pStop(); pPrime(); pStart(cur.b, cur.c, c.verses.slice(i).map(v => v.n)); }
 try {
   navigator.mediaSession.setActionHandler('play', () => { if (!SP.on) spResume(); });
-  navigator.mediaSession.setActionHandler('pause', () => { if (SP.on) spPause(); try { navigator.mediaSession.playbackState = 'paused'; } catch {} });
+  navigator.mediaSession.setActionHandler('pause', () => { if (SP.on) spPause(); });
   navigator.mediaSession.setActionHandler('stop', () => stopSpeech());
-  navigator.mediaSession.setActionHandler('nexttrack', () => { if (!SP.on) return; AU.pause(); SP.idx++; speakNext(); });
-  navigator.mediaSession.setActionHandler('previoustrack', () => { if (!SP.on) return; AU.pause(); SP.idx = Math.max(0, SP.idx - 1); speakNext(); });
+  navigator.mediaSession.setActionHandler('nexttrack', () => usePiper() ? pJump(1) : (SP.on && (speechSynthesis.cancel(), SP.idx++, speakNext())));
+  navigator.mediaSession.setActionHandler('previoustrack', () => usePiper() ? pJump(-1) : (SP.on && (speechSynthesis.cancel(), SP.idx = Math.max(0, SP.idx - 1), speakNext())));
 } catch {}
 // Ajustes de la voz
 async function renderVoz() {
@@ -1967,7 +2013,7 @@ $('#shareBtn').onclick = async () => {
 };
 $('#syncDot').textContent = '';
 if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
-const APP_VER = '2026.12.13.4';
+const APP_VER = '2026.12.13.5';
 async function checkUpdate() {
   if (!navigator.onLine || $('#updBan')) return;
   try {

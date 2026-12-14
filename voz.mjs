@@ -59,7 +59,10 @@ export async function phonemize(text, voice = 'es-419') {
 }
 
 // Texto → audio WAV (Blob)
-export async function speak(text) {
+export async function speak(text, rate = 1) { const r = await synth(text, rate); return wav(r.pcm, r.sr); }
+
+// Texto → muestras de audio {pcm: Float32Array, sr}. rate > 1 = más rápido (con la propia voz)
+export async function synth(text, rate = 1) {
   await init();
   const ids = await phonemize(text, (cfg.espeak && cfg.espeak.voice) || 'es-419');
   if (!ids.length) throw new Error('Sin fonemas');
@@ -67,11 +70,11 @@ export async function speak(text) {
   const feeds = {
     input: new ort.Tensor('int64', BigInt64Array.from(ids.map(BigInt)), [1, ids.length]),
     input_lengths: new ort.Tensor('int64', BigInt64Array.from([BigInt(ids.length)]), [1]),
-    scales: new ort.Tensor('float32', Float32Array.from([inf.noise_scale ?? 0.667, inf.length_scale ?? 1, inf.noise_w ?? 0.8]), [3])
+    scales: new ort.Tensor('float32', Float32Array.from([inf.noise_scale ?? 0.667, (inf.length_scale ?? 1) / (rate || 1), inf.noise_w ?? 0.8]), [3])
   };
   if (cfg.num_speakers > 1) feeds.sid = new ort.Tensor('int64', BigInt64Array.from([0n]), [1]);
   const out = await session.run(feeds);
-  return wav(out.output.data, sr);
+  return { pcm: Float32Array.from(out.output.data), sr };
 }
 
 function wav(f32, sr) {
