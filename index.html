@@ -216,6 +216,12 @@ input[type=range]{flex:1;accent-color:var(--acc);min-height:44px}
   <h3>Lectura</h3>
   <label class="swrow"><span>Un versículo por renglón<br><small class="fine">Cada versículo empieza en línea nueva, con el número grande</small></span><input type="checkbox" class="tg" id="vplTg"></label>
   <label class="swrow"><span>Ocultar barras al leer<br><small class="fine">Al bajar se esconden las barras; al subir un poco, vuelven</small></span><input type="checkbox" class="tg" id="hideTg"></label>
+  <h3>Voz para escuchar</h3>
+  <div class="seg" id="voiceSeg"><button data-vo="sys">Voz del celular</button><button data-vo="piper">Voz natural</button></div>
+  <p class="fine" id="vozMsg"></p>
+  <div class="bar hide" id="vozBar" style="margin:6px 0"><i></i></div>
+  <div class="line"><button class="ghost" id="vozDl">Descargar voz natural</button><button class="ghost" id="vozTest">Probar</button><button class="ghost danger" id="vozDel">Borrar</button></div>
+  <p class="fine" style="margin-top:8px">Voz natural: «claude», español de México, del proyecto Piper (Apache 2.0). Motor: ONNX Runtime Web (MIT), piper-phonemize (MIT) y eSpeak NG (GPL v3). Detalles en LICENSES-voz.txt.</p>
   <h3>Recordatorio diario</h3>
   <p class="fine">Agrega a tu calendario un evento diario con alarma para leer. Para quitarlo, borra el evento «Leer la Biblia» en tu calendario (todas las repeticiones).</p>
   <div class="line"><span>Hora</span><input type="time" id="remTime" value="20:00" style="font:16px Figtree;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--paper2);color:var(--ink)"></div>
@@ -1012,7 +1018,7 @@ function renderDone() {
   box.innerHTML = h;
   $('#readChip').onclick = () => {
     const now = !isRead(fi); setRead(fi, now);
-    const completed = syncDay(day); touch('general'); renderDone(); updateRibbon(); onRead(now);
+    const completed = syncDay(day); touch('general'); renderDone(); updateRibbon(); onRead(now, [chKey(fi)]);
     if (completed) toast('¡Día ' + (day + 1) + ' completado!');
   };
   const nr = $('#nextRead'); if (nr) nr.onclick = () => go(nx.bi, nx.ci);
@@ -1093,7 +1099,7 @@ function renderYearPlan() {
 $('#planBody').addEventListener('click', e => {
   const mb = e.target.closest('[data-mapb]'); if (mb) { pickBook = +mb.dataset.mapb; pickT = pickBook >= NT_START ? 'nt' : 'at'; renderPick(); openPanel('#pPick'); return; }
   const g = e.target.closest('[data-go]'); if (g) { const f = FLAT[+g.dataset.go]; go(f.bi, f.ci); return; }
-  const tg = e.target.closest('[data-tog]'); if (tg) { const d = +tg.dataset.tog, p = G().plan, on = !p.done[d]; const [a, z] = planRange(d); for (let i = a; i < z; i++) setRead(i, on); syncDay(d); touch('general'); onRead(on); renderPlan(); updateRibbon(); renderDone(); }
+  const tg = e.target.closest('[data-tog]'); if (tg) { const d = +tg.dataset.tog, p = G().plan, on = !p.done[d]; const [a, z] = planRange(d); for (let i = a; i < z; i++) setRead(i, on); syncDay(d); touch('general'); onRead(on, Array.from({ length: z - a }, (_, j) => chKey(a + j))); renderPlan(); updateRibbon(); renderDone(); }
 });
 
 // ---------- lo mío ----------
@@ -1346,8 +1352,8 @@ try { speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged = () => speec
 function speakFrom(n) { const c = BIB.books[cur.b].chapters[cur.c]; const i = Math.max(0, c.verses.findIndex(v => v.n === n)); SP.whole = true; startSpeech(c.verses.slice(i).map(v => v.n)); }
 function speakList(ns) { SP.whole = false; startSpeech(ns); }
 async function startSpeech(ns) {
-  if (!('speechSynthesis' in window)) { toast('Tu navegador no permite lectura en voz alta'); return; }
-  closeSheet(); speechSynthesis.cancel();
+  if (!usePiper() && !('speechSynthesis' in window)) { toast('Tu navegador no permite lectura en voz alta'); return; }
+  closeSheet(); try { speechSynthesis.cancel(); } catch {} AU.pause();
   SP.list = ns; SP.idx = 0; SP.on = true;
   document.body.classList.add('playing'); $('#player').classList.remove('hide'); $('#btnPlayTop').classList.add('hide');
   $('#plRate').textContent = (G().set.rate || 1).toString().replace('.', ',') + '×';
@@ -1369,6 +1375,7 @@ function speakNext() {
   const el = document.querySelector('.v[data-n="' + n + '"]');
   if (el) { el.classList.add('spk'); el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
   $('#plRef').textContent = b.abbr + ' ' + c.label + ':' + n;
+  if (usePiper()) { piperPlay(b, c, n); return; }
   const u = new SpeechSynthesisUtterance(v.t);
   u.lang = 'es-MX'; const vo = esVoice(); if (vo) u.voice = vo; u.rate = G().set.rate || 1;
   u.onend = () => { if (SP.cur === u && SP.on) { SP.idx++; speakNext(); } };
@@ -1377,15 +1384,18 @@ function speakNext() {
 }
 function stopSpeech() {
   if (!SP.on && $('#player').classList.contains('hide')) return;
-  SP.on = false; SP.cur = null; try { speechSynthesis.cancel(); } catch {}
+  SP.on = false; SP.cur = null; try { speechSynthesis.cancel(); } catch {} AU.pause(); SP.tok = (SP.tok || 0) + 1; SP.audK = null;
+  try { navigator.mediaSession.playbackState = 'none'; } catch {}
   document.body.classList.remove('playing'); $('#player').classList.add('hide');
   const cr = $('#chrow'); if (cr) { const r = cr.getBoundingClientRect(); $('#btnPlayTop').classList.toggle('hide', r.bottom > 70); }
   document.querySelectorAll('.v.spk').forEach(x => x.classList.remove('spk'));
   if (SP.lock) { SP.lock.release().catch(() => {}); SP.lock = null; }
 }
-$('#plPlay').onclick = () => { if (SP.on) { SP.on = false; SP.cur = null; speechSynthesis.cancel(); speakNext(); } else { SP.on = true; speakNext(); } };
+function spPause() { SP.on = false; SP.cur = null; try { speechSynthesis.cancel(); } catch {} AU.pause(); speakNext(); }
+function spResume() { SP.on = true; if (usePiper() && SP.audK && SP.audK === cur.b + '.' + cur.c + '.' + SP.list[SP.idx] && AU.src) { $('#plPlay').innerHTML = ICON_PAUSE; $('#plPlay').setAttribute('aria-label', 'Pausar'); const el = document.querySelector('.v[data-n="' + SP.list[SP.idx] + '"]'); if (el) el.classList.add('spk'); AU.play().catch(() => speakNext()); } else speakNext(); }
+$('#plPlay').onclick = () => { if (SP.on) spPause(); else spResume(); };
 $('#plStop').onclick = stopSpeech;
-$('#plRate').onclick = () => { const r = G().set.rate || 1, nr = RATES[(RATES.indexOf(r) + 1) % RATES.length]; G().set.rate = nr; touch('general'); $('#plRate').textContent = String(nr).replace('.', ',') + '×'; if (SP.on) { SP.cur = null; speechSynthesis.cancel(); speakNext(); } };
+$('#plRate').onclick = () => { const r = G().set.rate || 1, nr = RATES[(RATES.indexOf(r) + 1) % RATES.length]; G().set.rate = nr; touch('general'); $('#plRate').textContent = String(nr).replace('.', ',') + '×'; if (SP.on) { if (usePiper()) AU.playbackRate = nr; else { SP.cur = null; speechSynthesis.cancel(); speakNext(); } } };
 $('#spkBtn').onclick = () => speakFrom(selV);
 document.addEventListener('visibilitychange', async () => { if (!document.hidden && SP.on && 'wakeLock' in navigator && !SP.lock) { try { SP.lock = await navigator.wakeLock.request('screen'); } catch {} } });
 
@@ -1523,6 +1533,71 @@ function timeHtml() {
   return '<div class="fine" style="margin:0 2px 12px">Fechas aproximadas · toca un libro para abrirlo</div><div class="tl">' + eras.map((e, ei) => '<div class="tle' + (ei === here ? ' here' : '') + '"><i></i><div><b>' + esc(e.n) + (ei === here ? ' <em>Estás aquí · ' + esc(shortRef(cb, cc)) + '</em>' : '') + '</b><div class="fine">' + esc(e.f) + '</div><div class="tlc">' + e.its.map(it => { const b = BIB.books[it.bi]; let r = 0; for (let c = it.a; c <= it.z; c++) if (RD()[b.id + '.' + b.chapters[c].label]) r++; const all = r === it.z - it.a + 1; return '<button class="ghost' + (all ? ' rd' : '') + '" data-tl="' + it.bi + '.' + it.a + '">' + (all ? '✓ ' : '') + esc(it.label) + '</button>'; }).join('') + '</div></div></div>').join('') + '</div>';
 }
 $('#planBody').addEventListener('click', e => { const t = e.target.closest('[data-tl]'); if (!t) return; const [bi, ci] = t.dataset.tl.split('.').map(Number); go(bi, ci); });
+
+// ---------- voz natural (Piper) ----------
+const AU = new Audio(); AU.preload = 'auto'; try { AU.preservesPitch = true; } catch {}
+const VOZ = { mod: null, q: new Map(), chain: Promise.resolve(), fail: false, url: null };
+const usePiper = () => G().set.voice === 'piper' && !VOZ.fail;
+const vozMod = async () => VOZ.mod || (VOZ.mod = await import('./voz.mjs'));
+function vozGen(bi, ci, n) {
+  const k = bi + '.' + ci + '.' + n;
+  if (!VOZ.q.has(k)) {
+    const v = BIB.books[bi].chapters[ci].verses.find(x => x.n === n);
+    const pr = VOZ.chain.then(async () => (await vozMod()).speak(v ? v.t : ''));
+    VOZ.chain = pr.catch(() => {}); VOZ.q.set(k, pr);
+    if (VOZ.q.size > 14) VOZ.q.delete(VOZ.q.keys().next().value);
+  }
+  return VOZ.q.get(k);
+}
+function piperPlay(b, c, n) {
+  const tok = SP.tok = (SP.tok || 0) + 1, k = cur.b + '.' + cur.c + '.' + n;
+  if (!VOZ.q.has(k)) $('#plRef').textContent = b.abbr + ' ' + c.label + ':' + n + ' · preparando…';
+  vozGen(cur.b, cur.c, n).then(blob => {
+    if (SP.tok !== tok || !SP.on) return;
+    $('#plRef').textContent = b.abbr + ' ' + c.label + ':' + n;
+    if (VOZ.url) URL.revokeObjectURL(VOZ.url);
+    VOZ.url = URL.createObjectURL(blob); AU.src = VOZ.url; AU.playbackRate = G().set.rate || 1; SP.audK = k;
+    AU.play().catch(() => { toast('Toca ▶ para continuar'); SP.on = false; speakNext(); });
+    try { navigator.mediaSession.metadata = new MediaMetadata({ title: b.name.replace(/ \(.*\)/, '') + ' ' + c.label + ':' + n, artist: 'Sagrada Biblia · Straubinger', artwork: [{ src: 'icon-512.png', sizes: '512x512', type: 'image/png' }] }); navigator.mediaSession.playbackState = 'playing'; } catch {}
+    for (let j = 1; j <= 3; j++) { const m = SP.list[SP.idx + j]; if (m != null) vozGen(cur.b, cur.c, m); }
+  }).catch(e => { if (SP.tok !== tok) return; console.error(e); VOZ.fail = true; toast('La voz natural no pudo iniciar; uso la voz del celular'); speakNext(); });
+}
+AU.onended = () => { if (SP.on && usePiper()) { SP.idx++; speakNext(); } };
+try {
+  navigator.mediaSession.setActionHandler('play', () => { if (!SP.on) spResume(); });
+  navigator.mediaSession.setActionHandler('pause', () => { if (SP.on) spPause(); try { navigator.mediaSession.playbackState = 'paused'; } catch {} });
+  navigator.mediaSession.setActionHandler('stop', () => stopSpeech());
+  navigator.mediaSession.setActionHandler('nexttrack', () => { if (!SP.on) return; AU.pause(); SP.idx++; speakNext(); });
+  navigator.mediaSession.setActionHandler('previoustrack', () => { if (!SP.on) return; AU.pause(); SP.idx = Math.max(0, SP.idx - 1); speakNext(); });
+} catch {}
+// Ajustes de la voz
+async function renderVoz() {
+  const v = G().set.voice === 'piper' ? 'piper' : 'sys';
+  document.querySelectorAll('#voiceSeg button').forEach(x => x.classList.toggle('on', x.dataset.vo === v));
+  let dl = false; try { dl = await (await vozMod()).isDownloaded(); } catch {}
+  $('#vozDl').classList.toggle('hide', dl); $('#vozDel').classList.toggle('hide', !dl); $('#vozTest').classList.toggle('hide', !dl);
+  $('#vozMsg').textContent = dl ? (v === 'piper' ? 'Voz natural activa. Funciona sin internet.' + (VOZ.fail ? ' (Falló en esta sesión; se usa la del celular.)' : '') : 'Voz natural descargada. Elige «Voz natural» para usarla.') : 'La voz natural se descarga una sola vez: unos 100 MB en total. Mejor con WiFi.';
+}
+$('#voiceSeg').addEventListener('click', async e => {
+  const vo = e.target.closest('button')?.dataset.vo; if (!vo) return;
+  if (vo === 'piper' && !(await (await vozMod()).isDownloaded())) { toast('Primero descarga la voz natural'); $('#vozDl').focus(); return; }
+  G().set.voice = vo; VOZ.fail = false; touch('general'); renderVoz(); if (SP.on) stopSpeech();
+});
+$('#vozDl').onclick = async () => {
+  const btn = $('#vozDl'); btn.disabled = true; $('#vozBar').classList.remove('hide'); $('#vozMsg').textContent = 'Descargando la voz… no cierres la app.';
+  try {
+    await (await vozMod()).download(f => { $('#vozBar i').style.width = (f * 100).toFixed(1) + '%'; $('#vozMsg').textContent = 'Descargando la voz… ' + Math.round(f * 100) + '%'; });
+    G().set.voice = 'piper'; VOZ.fail = false; touch('general'); toast('Voz natural lista'); askPersist && askPersist();
+  } catch (err) { toast('No se pudo descargar. Revisa tu conexión e inténtalo de nuevo.'); }
+  btn.disabled = false; $('#vozBar').classList.add('hide'); renderVoz();
+};
+$('#vozDel').onclick = async e => { const b = e.target; if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = '¿Seguro?'; return; } delete b.dataset.sure; b.textContent = 'Borrar'; await (await vozMod()).remove(); G().set.voice = 'sys'; touch('general'); VOZ.q.clear(); renderVoz(); toast('Voz natural borrada'); };
+$('#vozTest').onclick = async () => {
+  $('#vozMsg').textContent = 'Preparando la voz…'; const t0 = performance.now();
+  try { const blob = await (await vozMod()).speak('Antorcha para mis pies es tu palabra, y luz para mi senda.'); const s = ((performance.now() - t0) / 1000).toFixed(1); if (VOZ.url) URL.revokeObjectURL(VOZ.url); VOZ.url = URL.createObjectURL(blob); AU.src = VOZ.url; AU.playbackRate = G().set.rate || 1; AU.play(); $('#vozMsg').textContent = 'Listo: tardó ' + s + ' s en preparar la frase.'; }
+  catch (err) { console.error(err); $('#vozMsg').textContent = 'No se pudo usar la voz natural en este celular: ' + (err && err.message || err); }
+};
+$('#btnSet').addEventListener('click', () => renderVoz());
 
 // ---------- vistas de lectura: normal, estudio, lado a lado ----------
 const WIDE = matchMedia('(min-width: 1000px), (orientation: landscape) and (min-width: 640px)');
@@ -1726,8 +1801,15 @@ function checkAwards(quiet) {
   touch('general');
 }
 // se llama al marcar capítulos como leídos
-function onRead(on) {
-  if (on) { const T = todayStr(), wasLit = litToday(); DAYS()[T] = (DAYS()[T] || 0) + 1; lampEval(); if (!wasLit) { const l = LAMP(); toast('🪔 Lámpara encendida · ' + l.streak + (l.streak === 1 ? ' día' : ' días')); } }
+function weekKey(d) { const [y, m, dd] = d.split('-').map(Number), t = new Date(y, m - 1, dd); t.setDate(t.getDate() - ((t.getDay() + 6) % 7)); return t.getFullYear() + '-' + (t.getMonth() + 1) + '-' + t.getDate(); }
+function onRead(on, keys) {
+  if (on) {
+    const T = todayStr(), wasLit = litToday(), tc = G().todayCh && G().todayCh.d === T ? G().todayCh : (G().todayCh = { d: T, k: {} });
+    (keys || ['x' + Date.now()]).forEach(k => tc.k[k] = 1); DAYS()[T] = Math.max(DAYS()[T] || 0, Object.keys(tc.k).length);
+    lampEval(); const l = LAMP();
+    if (!wasLit) toast('🪔 Lámpara encendida · ' + l.streak + (l.streak === 1 ? ' día' : ' días'));
+    if (DAYS()[T] >= 10 && l.intWk !== weekKey(T)) { l.intWk = weekKey(T); if (l.gotas < 4) { l.gotas++; l.earned++; setTimeout(() => celebrate({ art: '<div class="cbig">' + lampSvg(96, l.streak, true) + '</div>', t: '¡Día de lectura intensa!', p: '10 capítulos hoy. Ganaste 1 gota de aceite (' + l.gotas + ' de 4).' }), 400); } touch('general'); }
+  }
   checkAwards(false); updateLampBtn();
 }
 function lampStartup() {
@@ -1749,7 +1831,7 @@ function renderLamp() {
     $('#lampBody').innerHTML = h; $('#vBack').onclick = () => { vSel = null; renderLamp(); }; return;
   }
   let h = '<div class="lhero">' + lampSvg(110, l.streak, lit) + '<div class="lnum">' + l.streak + (l.streak === 1 ? ' día' : ' días') + '</div><div class="fine">' + (isGold() ? 'Candelabro de oro · ' : '') + (l.streak ? (lit ? 'Encendiste tu lámpara hoy' : 'Aún no la enciendes hoy: lee un capítulo') : 'Marca un capítulo como leído para encenderla') + ' · Mejor racha: ' + l.best + '</div></div>';
-  h += '<div class="lcard"><div style="display:flex;align-items:center"><b style="flex:1">Gotas de aceite</b><span class="drops">' + [0, 1, 2, 3].map(i => '<i class="' + (i < l.gotas ? 'on' : '') + '"></i>').join('') + '</span></div><div class="fine">' + l.gotas + ' de 4 · cada una salva un día sin lectura</div><div class="wk">' + [0, 1, 2, 3, 4, 5, 6].map(i => '<i class="' + (i < wk ? 'on' : '') + '"></i>').join('') + '</div><div class="fine">Semana perfecta: ' + wk + ' de 7 días' + (l.gotas >= 4 ? ' · ya tienes el máximo de gotas' : ' · al completarla ganas una gota') + '</div></div>';
+  h += '<div class="lcard"><div style="display:flex;align-items:center"><b style="flex:1">Gotas de aceite</b><span class="drops">' + [0, 1, 2, 3].map(i => '<i class="' + (i < l.gotas ? 'on' : '') + '"></i>').join('') + '</span></div><div class="fine">' + l.gotas + ' de 4 · cada una salva un día sin lectura. También ganas una con un día de 10 capítulos (una por semana)</div><div class="wk">' + [0, 1, 2, 3, 4, 5, 6].map(i => '<i class="' + (i < wk ? 'on' : '') + '"></i>').join('') + '</div><div class="fine">Semana perfecta: ' + wk + ' de 7 días' + (l.gotas >= 4 ? ' · ya tienes el máximo de gotas' : ' · al completarla ganas una gota') + '</div></div>';
   h += '<div class="grp">Galería de vitrales · ' + VGROUPS.filter(g => vDone(g.id)).length + ' de ' + VGROUPS.length + '</div><div class="vgal">' + VGROUPS.map(g => { const p = vPieces(g), n = p.filter(Boolean).length, secret = g.special === 'books' && !vDone('pan'); return '<button data-vit="' + g.id + '">' + vSvg(g, p, { full: vDone(g.id), secret }) + '<b>' + esc(secret ? 'Secreto' : g.n.replace(/^(El|La) /, '')) + '</b><small>' + (vDone(g.id) ? '✓ completo' : Math.round(n / p.length * 100) + '%') + '</small></button>'; }).join('') + '</div>';
   const M = MED();
   h += '<div class="grp">Medallas · ' + MEDALS.filter(m => M[m.id]).length + ' de ' + MEDALS.length + '</div><div class="meds">' + MEDALS.map(m => '<div class="' + (M[m.id] ? 'on' : '') + '"><span>' + m.ic + '</span><small>' + esc(m.n) + (m.id === 'biblia' && FIN().length > 1 ? ' ×' + FIN().length : '') + '</small></div>').join('') + '</div>';
@@ -1885,7 +1967,7 @@ $('#shareBtn').onclick = async () => {
 };
 $('#syncDot').textContent = '';
 if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
-const APP_VER = '2026.12.13.3';
+const APP_VER = '2026.12.13.4';
 async function checkUpdate() {
   if (!navigator.onLine || $('#updBan')) return;
   try {
