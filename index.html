@@ -280,6 +280,9 @@ body.playing .selbar{bottom:calc(128px + env(safe-area-inset-bottom))}body.playi
 .plin .ib{border-radius:50%}
 .plin #plPlay{background:var(--acc);color:var(--accInk)}
 #plRef{flex:1;font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#plAmb{min-width:44px;min-height:44px;display:grid;place-items:center;border:1px solid var(--line);border-radius:999px}#plAmb.on{background:var(--acc);color:var(--accInk);border-color:var(--acc)}#plTimer{display:grid;place-items:center}
+.ambm{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(150px + env(safe-area-inset-bottom));z-index:45;width:min(92vw,380px);background:var(--bg);border:1px solid var(--line);border-radius:18px;padding:14px;box-shadow:0 10px 30px rgba(0,0,0,.22)}
+.ambm .opts{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.ambm .opts button{min-height:42px;border-radius:12px;background:var(--paper2);font-weight:600;font-size:14px}.ambm .opts button.on{background:var(--acc);color:var(--accInk)}
 #plRate{min-width:52px;min-height:44px;font-weight:700;font-size:14px;border:1px solid var(--line);border-radius:999px}
 .listen{display:inline-flex;align-items:center;gap:8px;margin:-6px 0 18px;padding:8px 14px;min-height:44px;border:1px solid var(--line);border-radius:999px;font-weight:600;font-size:15px}
 .listen svg{width:18px;height:18px;fill:var(--acc)}
@@ -349,7 +352,8 @@ body.hidebars .foot{transform:translateY(110%)}
   <button class="ib" id="plPlay" aria-label="Pausar"></button>
   <span id="plRef">Escuchando…</span>
   <button id="plRate" aria-label="Velocidad">1×</button>
-  <button id="plTimer" aria-label="Temporizador para apagar">⏾</button>
+  <button id="plAmb" aria-label="Sonido de fondo"><svg viewBox="0 0 24 24" width="20" height="20" style="fill:none;stroke:currentColor;stroke-width:2"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg></button>
+  <button id="plTimer" aria-label="Temporizador para apagar"><svg viewBox="0 0 24 24" width="20" height="20" style="fill:none;stroke:currentColor;stroke-width:2"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button>
   <button class="ib" id="plStop" aria-label="Detener"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg></button>
 </div></div>
 <div class="mscrim hide" id="shScrim"></div>
@@ -390,6 +394,7 @@ body.hidebars .foot{transform:translateY(110%)}
 </div></div>
 <div class="mscrim hide" id="celScrim" style="z-index:61"></div>
 <div class="celeb hide" id="celeb" role="dialog" aria-label="Celebración"><div id="celBody"></div><button class="primary" id="celOk">Amén</button></div>
+<div class="ambm hide" id="ambMenu"><b style="display:block;margin-bottom:8px">Sonido de fondo</b><div class="opts" id="ambOpts"><button data-amb="none">Ninguno</button><button data-amb="rain">Lluvia</button><button data-amb="stream">Arroyo</button><button data-amb="wind">Viento</button><button data-amb="organ">Órgano</button></div><div style="display:flex;align-items:center;margin-top:14px;gap:12px"><span class="fine" style="margin:0">Volumen</span><input type="range" id="ambVol" min="0" max="100" step="1" style="flex:1;min-width:0"></div></div>
 <div class="toast hide" id="toast"></div>
 <div class="scrim hide" id="scrim"></div>
 <div class="sheet hide" id="sheet" role="dialog" aria-label="Versículo"><div class="sin">
@@ -1353,7 +1358,7 @@ function speakFrom(n) { const c = BIB.books[cur.b].chapters[cur.c]; const i = Ma
 function speakList(ns) { SP.whole = false; startSpeech(ns); }
 async function startSpeech(ns) {
   if (!usePiper() && !('speechSynthesis' in window)) { toast('Tu navegador no permite lectura en voz alta'); return; }
-  closeSheet(); try { speechSynthesis.cancel(); } catch {} AU.pause(); if (usePiper()) { pStop(); pPrime(); }
+  closeSheet(); try { speechSynthesis.cancel(); } catch {} AU.pause(); pStop(); pPrime(); ambStart();
   SP.list = ns; SP.idx = 0; SP.on = true;
   document.body.classList.add('playing'); $('#player').classList.remove('hide'); $('#btnPlayTop').classList.add('hide');
   $('#plRate').textContent = (G().set.rate || 1).toString().replace('.', ',') + '×';
@@ -1376,6 +1381,7 @@ function speakNext() {
   const el = document.querySelector('.v[data-n="' + n + '"]');
   if (el) { el.classList.add('spk'); el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
   $('#plRef').textContent = b.abbr + ' ' + c.label + ':' + n;
+  try { navigator.mediaSession.metadata = new MediaMetadata({ title: b.name.replace(/ \(.*\)/, '') + ' ' + c.label + ':' + n, artist: 'Sagrada Biblia · Straubinger', artwork: [{ src: 'icon-512.png', sizes: '512x512', type: 'image/png' }] }); navigator.mediaSession.playbackState = 'playing'; } catch {}
   const u = new SpeechSynthesisUtterance(v.t);
   u.lang = 'es-MX'; const vo = esVoice(); if (vo) u.voice = vo; u.rate = G().set.rate || 1;
   u.onend = () => { if (SP.cur === u && SP.on) { SP.idx++; speakNext(); } };
@@ -1384,7 +1390,7 @@ function speakNext() {
 }
 function stopSpeech() {
   if (!SP.on && $('#player').classList.contains('hide')) return;
-  SP.on = false; SP.cur = null; try { speechSynthesis.cancel(); } catch {} AU.pause(); pStop();
+  SP.on = false; SP.cur = null; try { speechSynthesis.cancel(); } catch {} AU.pause(); pStop(); ambStop(); $('#ambMenu').classList.add('hide');
   try { navigator.mediaSession.playbackState = 'none'; } catch {}
   document.body.classList.remove('playing'); $('#player').classList.add('hide');
   const cr = $('#chrow'); if (cr) { const r = cr.getBoundingClientRect(); $('#btnPlayTop').classList.toggle('hide', r.bottom > 70); }
@@ -1392,8 +1398,8 @@ function stopSpeech() {
   if (SP.lock) { SP.lock.release().catch(() => {}); SP.lock = null; }
 }
 function plIcon() { $('#plPlay').innerHTML = SP.on ? ICON_PAUSE : ICON_PLAY; $('#plPlay').setAttribute('aria-label', SP.on ? 'Pausar' : 'Continuar'); }
-function spPause() { if (PZ.ctx && PZ.items.length) { SP.on = false; PZ.items.forEach(it => clearTimeout(it.tm)); PZ.ctx.suspend(); PZ.ka.pause(); plIcon(); try { navigator.mediaSession.playbackState = 'paused'; } catch {} return; } SP.on = false; SP.cur = null; try { speechSynthesis.cancel(); } catch {} speakNext(); }
-function spResume() { if (PZ.ctx && PZ.items.length) { SP.on = true; const tk = PZ.tok; PZ.ctx.resume().then(() => PZ.items.forEach(it => { if (it.start > PZ.ctx.currentTime) it.tm = setTimeout(() => pOnStart(it, tk), (it.start - PZ.ctx.currentTime) * 1000); })); PZ.ka.play().catch(() => {}); plIcon(); try { navigator.mediaSession.playbackState = 'playing'; } catch {} pPump(PZ.tok); return; } SP.on = true; if (usePiper()) { pPrime(); pStart(cur.b, cur.c, SP.list.slice(SP.idx)); plIcon(); return; } speakNext(); }
+function spPause() { if (PZ.ctx && PZ.items.length) { SP.on = false; PZ.items.forEach(it => clearTimeout(it.tm)); PZ.ctx.suspend(); PZ.ka.pause(); plIcon(); try { navigator.mediaSession.playbackState = 'paused'; } catch {} return; } SP.on = false; SP.cur = null; try { speechSynthesis.cancel(); } catch {} if (PZ.ctx) { PZ.ctx.suspend(); PZ.ka.pause(); } speakNext(); }
+function spResume() { if (PZ.ctx && PZ.items.length) { SP.on = true; const tk = PZ.tok; PZ.ctx.resume().then(() => PZ.items.forEach(it => { if (it.start > PZ.ctx.currentTime) it.tm = setTimeout(() => pOnStart(it, tk), (it.start - PZ.ctx.currentTime) * 1000); })); PZ.ka.play().catch(() => {}); plIcon(); try { navigator.mediaSession.playbackState = 'playing'; } catch {} pPump(PZ.tok); return; } SP.on = true; pPrime(); if (usePiper()) { pStart(cur.b, cur.c, SP.list.slice(SP.idx)); plIcon(); return; } speakNext(); }
 $('#plPlay').onclick = () => { if (SP.on) spPause(); else spResume(); };
 $('#plStop').onclick = stopSpeech;
 $('#plRate').onclick = () => { const r = G().set.rate || 1, nr = RATES[(RATES.indexOf(r) + 1) % RATES.length]; G().set.rate = nr; touch('general'); $('#plRate').textContent = String(nr).replace('.', ',') + '×'; if (SP.on && !usePiper()) { SP.cur = null; speechSynthesis.cancel(); speakNext(); } };
@@ -1481,7 +1487,7 @@ $('#backX').onclick = () => { BACK = null; $('#backPill').classList.add('hide');
 
 // ---------- temporizador del audio ----------
 const TIMERS = [0, 15, 30, 60]; let tmEnd = 0, tmInt = null;
-function tmLabel() { if (!tmEnd) { $('#plTimer').textContent = '⏾'; return; } const m = Math.max(0, Math.ceil((tmEnd - Date.now()) / 60000)); $('#plTimer').textContent = m + '′'; }
+function tmLabel() { if (!tmEnd) { $('#plTimer').innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" style="fill:none;stroke:currentColor;stroke-width:2"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>'; return; } const m = Math.max(0, Math.ceil((tmEnd - Date.now()) / 60000)); $('#plTimer').textContent = m + '′'; }
 let tmIdx = 0;
 $('#plTimer').onclick = () => {
   tmIdx = (tmIdx + 1) % TIMERS.length; const next = TIMERS[tmIdx];
@@ -1556,7 +1562,7 @@ const GAP = 0.3; // pausa natural entre versículos (segundos)
 const PZ = { ctx: null, ka: null, tok: 0, items: [], next: 0, pos: null, pumping: false, ended: false };
 function silentWav(sec) { const sr = 8000, n = sr * sec, b = new DataView(new ArrayBuffer(44 + n * 2)), w = (o, t) => [...t].forEach((ch, i) => b.setUint8(o + i, ch.charCodeAt(0))); w(0, 'RIFF'); b.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt '); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 1, true); b.setUint32(24, sr, true); b.setUint32(28, sr * 2, true); b.setUint16(32, 2, true); b.setUint16(34, 16, true); w(36, 'data'); b.setUint32(40, n * 2, true); return URL.createObjectURL(new Blob([b.buffer], { type: 'audio/wav' })); }
 function pPrime() { // se llama con el toque del usuario
-  if (!PZ.ctx) { PZ.ctx = new (window.AudioContext || window.webkitAudioContext)(); PZ.ka = new Audio(silentWav(2)); PZ.ka.loop = true; }
+  if (!PZ.ctx) { PZ.ctx = new (window.AudioContext || window.webkitAudioContext)(); PZ.ka = new Audio(silentWav(60)); PZ.ka.loop = true; }
   PZ.ctx.resume().catch(() => {}); PZ.ka.play().catch(() => {});
 }
 function pStop() {
@@ -1644,6 +1650,30 @@ $('#vozTest').onclick = async () => {
   catch (err) { console.error(err); $('#vozMsg').textContent = 'No se pudo usar la voz natural en este celular: ' + (err && err.message || err); }
 };
 $('#btnSet').addEventListener('click', () => renderVoz());
+
+// ---------- sonido de fondo (generado por la app, sin archivos ni derechos) ----------
+const AMB = { out: null, nodes: [] };
+function noiseBuf(ctx, brown) { const n = ctx.sampleRate * 6, b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0); let last = 0; for (let i = 0; i < n; i++) { const w = Math.random() * 2 - 1; if (brown) { last = (last + 0.02 * w) / 1.02; d[i] = last * 3.5; } else d[i] = w; } return b; }
+function ambStart() {
+  ambStop(); const k = G().set.amb || 'none', ctx = PZ.ctx; $('#plAmb').classList.toggle('on', k !== 'none'); if (k === 'none' || !ctx) return;
+  const out = ctx.createGain(), vol = (G().set.ambVol ?? 40) / 100; out.gain.setValueAtTime(0, ctx.currentTime); out.gain.linearRampToValueAtTime(vol * 0.6, ctx.currentTime + 2.5); out.connect(ctx.destination); AMB.out = out;
+  const N = []; const src = brown => { const s = ctx.createBufferSource(); s.buffer = noiseBuf(ctx, brown); s.loop = true; s.start(); N.push(s); return s; };
+  const filt = (type, f, q) => { const x = ctx.createBiquadFilter(); x.type = type; x.frequency.value = f; if (q) x.Q.value = q; return x; };
+  const lfo = (hz, depth, param) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = hz; g.gain.value = depth; o.connect(g); g.connect(param); o.start(); N.push(o); };
+  const gain = v => { const g = ctx.createGain(); g.gain.value = v; return g; };
+  if (k === 'rain') { const a = src(false), h = filt('highpass', 500), l = filt('lowpass', 5000), g1 = gain(0.18); a.connect(h); h.connect(l); l.connect(g1); g1.connect(out); lfo(0.13, 0.04, g1.gain); const b = src(true), l2 = filt('lowpass', 700), g2 = gain(0.5); b.connect(l2); l2.connect(g2); g2.connect(out); }
+  if (k === 'stream') { [[800, 0.31, 260], [1700, 0.19, 500], [450, 0.11, 120]].forEach(([f, hz, d]) => { const a = src(true), bp = filt('bandpass', f, 1.4), g = gain(0.9); a.connect(bp); bp.connect(g); g.connect(out); lfo(hz, d, bp.frequency); lfo(hz * 1.7, 0.25, g.gain); }); }
+  if (k === 'wind') { const a = src(true), lp = filt('lowpass', 500, 2), g = gain(0.8); a.connect(lp); lp.connect(g); g.connect(out); lfo(0.07, 350, lp.frequency); lfo(0.045, 0.35, g.gain); const b = src(false), bp = filt('bandpass', 1200, 6), g2 = gain(0.03); b.connect(bp); bp.connect(g2); g2.connect(out); lfo(0.05, 500, bp.frequency); }
+  if (k === 'organ') { const lp = filt('lowpass', 1100), g = gain(0.09); lp.connect(g); g.connect(out); lfo(0.08, 0.025, g.gain); [146.83, 220, 293.66, 369.99, 440].forEach((f, i) => { ['triangle', 'sine'].forEach((t, j) => { const o = ctx.createOscillator(); o.type = t; o.frequency.value = f; o.detune.value = j ? 4 : -3; const og = gain(i === 4 ? 0.35 : 0.6); o.connect(og); og.connect(lp); o.start(); N.push(o); }); }); }
+  AMB.nodes = N;
+}
+function ambStop() { const ctx = PZ.ctx, out = AMB.out, N = AMB.nodes; AMB.out = null; AMB.nodes = []; if (!ctx || !out) return; try { out.gain.cancelScheduledValues(ctx.currentTime); out.gain.setValueAtTime(out.gain.value, ctx.currentTime); out.gain.linearRampToValueAtTime(0, ctx.currentTime + 0.6); } catch {} setTimeout(() => { N.forEach(n => { try { n.stop(); } catch {} }); try { out.disconnect(); } catch {} }, 700); }
+function ambMenuRender() { const k = G().set.amb || 'none'; document.querySelectorAll('#ambOpts button').forEach(b => b.classList.toggle('on', b.dataset.amb === k)); $('#ambVol').value = G().set.ambVol ?? 40; }
+$('#plAmb').onclick = e => { e.stopPropagation(); ambMenuRender(); $('#ambMenu').classList.toggle('hide'); };
+$('#ambOpts').onclick = e => { const k = e.target.closest('button')?.dataset.amb; if (!k) return; G().set.amb = k; touch('general'); ambMenuRender(); if (SP.on) { pPrime(); ambStart(); } };
+$('#ambVol').oninput = e => { G().set.ambVol = +e.target.value; if (AMB.out && PZ.ctx) AMB.out.gain.setTargetAtTime(+e.target.value / 100 * 0.6, PZ.ctx.currentTime, 0.1); };
+$('#ambVol').onchange = () => touch('general');
+document.addEventListener('click', e => { if (!$('#ambMenu').classList.contains('hide') && !e.target.closest('#ambMenu') && !e.target.closest('#plAmb')) $('#ambMenu').classList.add('hide'); });
 
 // ---------- vistas de lectura: normal, estudio, lado a lado ----------
 const WIDE = matchMedia('(min-width: 1000px), (orientation: landscape) and (min-width: 640px)');
@@ -2013,7 +2043,7 @@ $('#shareBtn').onclick = async () => {
 };
 $('#syncDot').textContent = '';
 if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
-const APP_VER = '2026.12.13.6';
+const APP_VER = '2026.12.13.7';
 async function checkUpdate() {
   if (!navigator.onLine || $('#updBan')) return;
   try {
